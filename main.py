@@ -4539,6 +4539,13 @@ async def main_async(argv: Optional[Sequence[str]] = None) -> int:
 
 if __name__ == "__main__":
     if IS_WEB:
-        asyncio.run(main_async())
+        try:
+            _loop = asyncio.get_running_loop()
+        except RuntimeError:
+            _loop = None
+        if _loop is not None and _loop.is_running():
+            _loop.create_task(main_async())
+        else:
+            asyncio.run(main_async())
     else:
         sys.exit(main())

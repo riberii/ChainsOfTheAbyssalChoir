@@ -21,11 +21,7 @@ def stage_web_source() -> None:
         shutil.rmtree(STAGE)
     STAGE.mkdir(parents=True, exist_ok=True)
 
-    # PEP 723 dependency header lets pygbag bundle numpy if available for WebAudio synth
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
-    pep723 = "# /// script\n# dependencies = [\"numpy\"]\n# ///\n\n"
-    if not main_src.startswith("# /// script"):
-        main_src = pep723 + main_src
     (STAGE / "main.py").write_text(main_src, encoding="utf-8")
 
     for name in RUNTIME_DIRS:
@@ -56,7 +52,15 @@ def patch_mobile_html(web_dir: Path) -> None:
     if "user-scalable=no" not in html:
         if "<head>" in html:
             html = html.replace("<head>", f"<head>\n{mobile_meta}", 1)
-    touch_css = "<style>html,body,canvas{touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;background:#08040e;}</style>"
+    touch_css = (
+        "<style>"
+        "html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;touch-action:none;"
+        "-webkit-user-select:none;user-select:none;overscroll-behavior:none;background:#08040e;}"
+        "#canvas,canvas.emscripten{touch-action:none;max-width:100vw !important;max-height:100vh !important;"
+        "width:min(100vw,calc(100vh * 16 / 9)) !important;height:min(100vh,calc(100vw * 9 / 16)) !important;"
+        "object-fit:contain !important;}"
+        "</style>"
+    )
     if "touch-action:none" not in html and "</head>" in html:
         html = html.replace("</head>", f"{touch_css}\n</head>", 1)
     idx.write_text(html, encoding="utf-8")

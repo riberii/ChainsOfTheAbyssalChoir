@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import math
 import random
-import statistics
 from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable, Deque, Iterable, Optional, Sequence
@@ -98,8 +97,15 @@ class SpamGuard:
         self.accepted += 1
         weight = max(0.0, 1.0 - f)
         self.fatigue = min(1.2, f + self.per_press)
+        def _pstdev(vals: Sequence[float]) -> float:
+            n = len(vals)
+            if n <= 1:
+                return 0.0
+            mean = sum(vals) / n
+            return math.sqrt(sum((v - mean) ** 2 for v in vals) / n)
+
         self.mechanical = (len(self._intervals) >= self.robot_samples
-                           and statistics.pstdev(self._intervals) < self.robot_stdev)
+                           and _pstdev(self._intervals) < self.robot_stdev)
         return weight * (0.25 if self.mechanical else 1.0)
 
     def clone(self) -> "SpamGuard":

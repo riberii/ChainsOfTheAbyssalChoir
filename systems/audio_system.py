@@ -42,9 +42,9 @@ from __future__ import annotations
 
 import logging
 import math
-import wave
 from pathlib import Path
 import random
+import sys
 import threading
 import time
 from typing import Callable, Dict, List, Optional, Sequence
@@ -1284,12 +1284,29 @@ VOICE_FILE_SFX: Dict[str, tuple[str, ...]] = {
 
 def load_wav_stereo(path, target_rate: int):
     """Read a 16-bit PCM WAV (mono or stereo) into a float32 (n, 2) array at ``target_rate``. Raises on bad files."""
-    with wave.open(str(path), "rb") as w:
-        ch, width, rate, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
-        if width != 2 or ch not in (1, 2) or n <= 0:
-            raise ValueError(f"unsupported WAV format: {path}")
-        raw = w.readframes(n)
-    data = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    buf = Path(path).read_bytes()
+    if len(buf) < 44 or buf[:4] != b"RIFF" or buf[8:12] != b"WAVE":
+        raise ValueError(f"unsupported WAV format: {path}")
+    pos, fmt_ok, ch, rate, width, raw = 12, False, 0, 0, 0, b""
+    while pos + 8 <= len(buf):
+        cid = buf[pos:pos + 4]
+        csz = int.from_bytes(buf[pos + 4:pos + 8], "little")
+        cdata = buf[pos + 8:pos + 8 + csz]
+        if cid == b"fmt " and len(cdata) >= 16:
+            audio_fmt = int.from_bytes(cdata[0:2], "little")
+            ch = int.from_bytes(cdata[2:4], "little")
+            rate = int.from_bytes(cdata[4:8], "little")
+            bits = int.from_bytes(cdata[14:16], "little")
+            width = bits // 8
+            fmt_ok = (audio_fmt == 1)
+        elif cid == b"data":
+            raw = cdata
+            break
+        pos += 8 + csz + (csz & 1)
+    n = len(raw) // max(1, ch * width) if (ch and width) else 0
+    if not fmt_ok or width != 2 or ch not in (1, 2) or n <= 0:
+        raise ValueError(f"unsupported WAV format: {path}")
+    data = np.frombuffer(raw[:n * ch * width], dtype="<i2").astype(np.float32) / 32768.0
     data = data.reshape(-1, ch)
     if ch == 1:
         data = np.repeat(data, 2, axis=1)
@@ -1333,7 +1350,7 @@ class AudioSystem:
         "lucidity": "enemy_telegraph",
     }
     BGM_LEVELS = (1, 2, 3)
-    SFX_VARIANTS = 3
+    SFX_VARIANTS = 1 if sys.platform == "emscripten" else 3
     MIN_SFX_INTERVAL = 0.035
 
     def __init__(self, sfx_volume: float = 0.85, bgm_volume: float = 0.5,
