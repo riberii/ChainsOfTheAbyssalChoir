@@ -1,0 +1,2471 @@
+[
+ {
+  "file": "Characters/FallenAngel/Feathers/wings_hd.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   4,
+   310,
+   240,
+   468
+  ],
+  "kind": "wing",
+  "size": [
+   236,
+   152
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/fallen_angel_motion_sheet_4x1.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   2,
+   6,
+   996,
+   666
+  ],
+  "kind": "hero_sheet_4x1",
+  "size": [
+   768,
+   240
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_awakened.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   602,
+   462,
+   930,
+   666
+  ],
+  "kind": "hero_pose",
+  "size": [
+   328,
+   204
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_back.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   380,
+   462,
+   600,
+   654
+  ],
+  "kind": "hero_pose",
+  "size": [
+   220,
+   192
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_calm.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   388,
+   10,
+   566,
+   304
+  ],
+  "kind": "hero_pose",
+  "size": [
+   168,
+   294
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_cast.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   576,
+   8,
+   816,
+   304
+  ],
+  "kind": "hero_pose",
+  "size": [
+   240,
+   295
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_combat_cast.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   354,
+   6,
+   560,
+   260
+  ],
+  "kind": "hero_pose",
+  "size": [
+   206,
+   250
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_combat_guard.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   556,
+   8,
+   702,
+   260
+  ],
+  "kind": "hero_pose",
+  "size": [
+   146,
+   243
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_combat_idle.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   2,
+   4,
+   212,
+   260
+  ],
+  "kind": "hero_pose",
+  "size": [
+   210,
+   253
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_combat_stride.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   210,
+   6,
+   354,
+   260
+  ],
+  "kind": "hero_pose",
+  "size": [
+   144,
+   248
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_combat_unleash.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   694,
+   0,
+   1020,
+   268
+  ],
+  "kind": "hero_pose",
+  "size": [
+   326,
+   268
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_idle.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   2,
+   6,
+   232,
+   304
+  ],
+  "kind": "hero_pose",
+  "size": [
+   227,
+   298
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_kneel.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   224,
+   466,
+   378,
+   652
+  ],
+  "kind": "hero_pose",
+  "size": [
+   154,
+   186
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_restrained.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   2,
+   468,
+   220,
+   658
+  ],
+  "kind": "hero_pose",
+  "size": [
+   216,
+   190
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_side.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   236,
+   8,
+   384,
+   304
+  ],
+  "kind": "hero_pose",
+  "size": [
+   148,
+   296
+  ]
+ },
+ {
+  "file": "Characters/FallenAngel/pose_turn.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   822,
+   10,
+   996,
+   304
+  ],
+  "kind": "hero_pose",
+  "size": [
+   174,
+   289
+  ]
+ },
+ {
+  "file": "Devices/AethericHarness/arc_frame_0.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   394,
+   386,
+   478,
+   428
+  ],
+  "kind": "device",
+  "size": [
+   84,
+   42
+  ]
+ },
+ {
+  "file": "Devices/AethericHarness/arc_frame_1.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   484,
+   386,
+   568,
+   428
+  ],
+  "kind": "device",
+  "size": [
+   84,
+   42
+  ]
+ },
+ {
+  "file": "Devices/CelestialTether/tether_chain_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   864,
+   268,
+   998,
+   424
+  ],
+  "kind": "device",
+  "size": [
+   134,
+   156
+  ]
+ },
+ {
+  "file": "Devices/CelestialTether/tether_whip.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   736,
+   268,
+   868,
+   434
+  ],
+  "kind": "device",
+  "size": [
+   132,
+   166
+  ]
+ },
+ {
+  "file": "Devices/CompressionBelt/belt_chain_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   132,
+   604,
+   214,
+   668
+  ],
+  "kind": "device",
+  "size": [
+   82,
+   50
+  ]
+ },
+ {
+  "file": "Devices/EquilibriumPlates/plate_disc_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   276,
+   602,
+   366,
+   668
+  ],
+  "kind": "device",
+  "size": [
+   90,
+   62
+  ]
+ },
+ {
+  "file": "Devices/OathboundCirclet/halo_crown_0.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   256,
+   316,
+   360,
+   396
+  ],
+  "kind": "device",
+  "size": [
+   104,
+   69
+  ]
+ },
+ {
+  "file": "Devices/OathboundCirclet/halo_crown_1.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   256,
+   398,
+   362,
+   468
+  ],
+  "kind": "device",
+  "size": [
+   106,
+   58
+  ]
+ },
+ {
+  "file": "Devices/OathboundCirclet/halo_crown_cracked.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   366,
+   316,
+   462,
+   408
+  ],
+  "kind": "device",
+  "size": [
+   93,
+   91
+  ]
+ },
+ {
+  "file": "Devices/SeraphicLattice/lattice_ring_0.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   468,
+   316,
+   594,
+   444
+  ],
+  "kind": "device",
+  "size": [
+   126,
+   128
+  ]
+ },
+ {
+  "file": "Devices/SeraphicLattice/lattice_ring_1.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   592,
+   314,
+   694,
+   446
+  ],
+  "kind": "device",
+  "size": [
+   102,
+   132
+  ]
+ },
+ {
+  "file": "Devices/SeraphicLattice/lattice_wheel_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   436,
+   266,
+   540,
+   380
+  ],
+  "kind": "device",
+  "size": [
+   104,
+   114
+  ]
+ },
+ {
+  "file": "backgrounds/abyssal_academy.jpg",
+  "source_board": "Dark Fantasy Anime Game Asset Sheet-7",
+  "box": [
+   832,
+   26,
+   1268,
+   160
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/abyssal_realm.jpg",
+  "source_board": "Dark Fantasy Anime Game Asset Sheet-7",
+  "box": [
+   1304,
+   196,
+   1534,
+   301
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/academy_courtyard.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   16,
+   408,
+   202,
+   506
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/academy_hall_night.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   211,
+   408,
+   399,
+   506
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/boss_arena.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   401,
+   527,
+   546,
+   625
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/chapel.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   553,
+   408,
+   663,
+   506
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/forest_path.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   211,
+   527,
+   389,
+   625
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/hd_cathedral_sanctum.jpg",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   14,
+   434,
+   210,
+   574
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/hd_floating_citadel.jpg",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   382,
+   434,
+   534,
+   574
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/hd_moonlit_bridge.jpg",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   218,
+   434,
+   374,
+   574
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/hd_stained_chapel.jpg",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   542,
+   434,
+   682,
+   574
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/hidden_room.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   555,
+   527,
+   664,
+   625
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/library.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   409,
+   408,
+   544,
+   506
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/library_dark.jpg",
+  "source_board": "Dark Fantasy Anime Game Asset Sheet-7",
+  "box": [
+   832,
+   196,
+   1062,
+   301
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/main_hall.jpg",
+  "source_board": "Dark Fantasy Anime Game Asset Sheet-7",
+  "box": [
+   1272,
+   26,
+   1534,
+   160
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/ruined_cathedral.jpg",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   16,
+   527,
+   202,
+   625
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "backgrounds/terrace.jpg",
+  "source_board": "Dark Fantasy Anime Game Asset Sheet-7",
+  "box": [
+   1068,
+   196,
+   1296,
+   301
+  ],
+  "kind": "bg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "file": "bosses/boss_briar.png",
+  "source_board": "Crimson Cathedral_ Fallen Seraph Battle-6 (hue-shifted green variant)",
+  "box": [
+   460,
+   110,
+   1160,
+   580
+  ],
+  "kind": "boss_portrait",
+  "size": [
+   520,
+   null
+  ],
+  "note": "feathered elliptical alpha, no cut-out"
+ },
+ {
+  "file": "bosses/boss_elysia.png",
+  "source_board": "Crimson Cathedral_ Fallen Seraph Battle-6",
+  "box": [
+   460,
+   110,
+   1160,
+   580
+  ],
+  "kind": "boss_portrait",
+  "size": [
+   520,
+   null
+  ],
+  "note": "feathered elliptical alpha, no cut-out"
+ },
+ {
+  "file": "bosses/boss_seraphine.png",
+  "source_board": "Seraphine's Fall_ Shattered Spire Battle-2",
+  "box": [
+   520,
+   90,
+   1180,
+   520
+  ],
+  "kind": "boss_portrait",
+  "size": [
+   520,
+   null
+  ],
+  "note": "feathered elliptical alpha, no cut-out"
+ },
+ {
+  "file": "bosses/boss_umbral.png",
+  "source_board": "The Hollow Cathedral_ Abyssal Seraph Battle-5",
+  "box": [
+   850,
+   185,
+   1520,
+   730
+  ],
+  "kind": "boss_portrait",
+  "size": [
+   520,
+   null
+  ],
+  "note": "feathered elliptical alpha, no cut-out"
+ },
+ {
+  "file": "bosses/vael_banner.png",
+  "source_board": "Fantasy RPG Asset Board-17",
+  "box": [
+   1152,
+   31,
+   1525,
+   208
+  ],
+  "kind": "raw",
+  "size": [
+   373,
+   177
+  ]
+ },
+ {
+  "file": "cards/back_blue.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1148,
+   654,
+   1196,
+   733
+  ],
+  "kind": "card",
+  "size": [
+   192,
+   316
+  ]
+ },
+ {
+  "file": "cards/back_gold.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1263,
+   654,
+   1312,
+   733
+  ],
+  "kind": "card",
+  "size": [
+   196,
+   316
+  ]
+ },
+ {
+  "file": "cards/back_purple.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1206,
+   654,
+   1254,
+   733
+  ],
+  "kind": "card",
+  "size": [
+   192,
+   316
+  ]
+ },
+ {
+  "file": "cards/back_red.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1089,
+   654,
+   1138,
+   733
+  ],
+  "kind": "card",
+  "size": [
+   196,
+   316
+  ]
+ },
+ {
+  "file": "cards/face_blood.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1182,
+   526,
+   1223,
+   599
+  ],
+  "kind": "card",
+  "size": [
+   164,
+   292
+  ]
+ },
+ {
+  "file": "cards/face_fate.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1274,
+   526,
+   1315,
+   599
+  ],
+  "kind": "card",
+  "size": [
+   164,
+   292
+  ]
+ },
+ {
+  "file": "cards/face_flame.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1086,
+   526,
+   1129,
+   599
+  ],
+  "kind": "card",
+  "size": [
+   172,
+   292
+  ]
+ },
+ {
+  "file": "cards/face_frost.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1135,
+   526,
+   1177,
+   599
+  ],
+  "kind": "card",
+  "size": [
+   168,
+   292
+  ]
+ },
+ {
+  "file": "cards/face_resonance.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1228,
+   526,
+   1269,
+   599
+  ],
+  "kind": "card",
+  "size": [
+   164,
+   292
+  ]
+ },
+ {
+  "file": "companions/snow_owl.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1098,
+   398,
+   1204,
+   478
+  ],
+  "kind": "fx",
+  "size": [
+   318,
+   240
+  ]
+ },
+ {
+  "file": "devices/belt.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   472,
+   470,
+   774,
+   738
+  ],
+  "kind": "device",
+  "size": [
+   302,
+   268
+  ]
+ },
+ {
+  "file": "devices/circlet.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   2,
+   8,
+   424,
+   456
+  ],
+  "kind": "device",
+  "size": [
+   422,
+   448
+  ]
+ },
+ {
+  "file": "devices/disruptor_core.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   1238,
+   14,
+   1534,
+   488
+  ],
+  "kind": "device",
+  "size": [
+   296,
+   472
+  ]
+ },
+ {
+  "file": "devices/harness.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   422,
+   6,
+   822,
+   464
+  ],
+  "kind": "device",
+  "size": [
+   400,
+   454
+  ]
+ },
+ {
+  "file": "devices/lattice.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   818,
+   10,
+   1236,
+   476
+  ],
+  "kind": "device",
+  "size": [
+   417,
+   466
+  ]
+ },
+ {
+  "file": "devices/plates.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   2,
+   460,
+   472,
+   688
+  ],
+  "kind": "device",
+  "size": [
+   470,
+   228
+  ]
+ },
+ {
+  "file": "devices/tether.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   4,
+   690,
+   496,
+   1014
+  ],
+  "kind": "device",
+  "size": [
+   492,
+   321
+  ]
+ },
+ {
+  "file": "devices/wing_crest.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   792,
+   736,
+   1054,
+   1012
+  ],
+  "kind": "device",
+  "size": [
+   262,
+   276
+  ]
+ },
+ {
+  "file": "fx/chain_red_diagonal.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1351,
+   110,
+   1425,
+   177
+  ],
+  "kind": "fx",
+  "size": [
+   222,
+   201
+  ]
+ },
+ {
+  "file": "fx/chain_ring_red_a.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1286,
+   40,
+   1374,
+   106
+  ],
+  "kind": "fx",
+  "size": [
+   264,
+   198
+  ]
+ },
+ {
+  "file": "fx/chain_ring_red_b.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1431,
+   38,
+   1514,
+   104
+  ],
+  "kind": "fx",
+  "size": [
+   249,
+   198
+  ]
+ },
+ {
+  "file": "fx/chain_ring_red_c.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1416,
+   185,
+   1504,
+   245
+  ],
+  "kind": "fx",
+  "size": [
+   264,
+   180
+  ]
+ },
+ {
+  "file": "fx/chain_ring_silver_a.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1286,
+   118,
+   1357,
+   160
+  ],
+  "kind": "fx",
+  "size": [
+   213,
+   126
+  ]
+ },
+ {
+  "file": "fx/chain_ring_thorn.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1430,
+   120,
+   1510,
+   164
+  ],
+  "kind": "fx",
+  "size": [
+   240,
+   132
+  ]
+ },
+ {
+  "file": "fx/chain_silver_diagonal.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1286,
+   183,
+   1365,
+   250
+  ],
+  "kind": "fx",
+  "size": [
+   237,
+   201
+  ]
+ },
+ {
+  "file": "fx/chain_silver_tangle.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1346,
+   181,
+   1414,
+   253
+  ],
+  "kind": "fx",
+  "size": [
+   204,
+   216
+  ]
+ },
+ {
+  "file": "fx/chain_silver_vertical.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1362,
+   36,
+   1416,
+   116
+  ],
+  "kind": "fx",
+  "size": [
+   162,
+   240
+  ]
+ },
+ {
+  "file": "fx/core_discharge.png",
+  "source_board": "b9210133-d706-465e-a5f9-1547e0264001.png",
+  "box": [
+   802,
+   608,
+   868,
+   722
+  ],
+  "kind": "fx",
+  "size": [
+   66,
+   114
+  ]
+ },
+ {
+  "file": "fx/elem_blood.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1401,
+   281,
+   1460,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   177,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_dark.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1273,
+   281,
+   1331,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   174,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_fire.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1083,
+   281,
+   1141,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   174,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_holy.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1336,
+   281,
+   1394,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   174,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_ice.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1146,
+   281,
+   1205,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   177,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_lightning.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1212,
+   281,
+   1266,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   162,
+   186
+  ]
+ },
+ {
+  "file": "fx/elem_wind.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1466,
+   281,
+   1520,
+   343
+  ],
+  "kind": "fx",
+  "size": [
+   162,
+   186
+  ]
+ },
+ {
+  "file": "fx/fx_arc_slash_hd.png",
+  "source_board": "media_1796118530624_5b219b8f.jpg",
+  "box": [
+   694,
+   316,
+   816,
+   424
+  ],
+  "kind": "fx",
+  "size": [
+   122,
+   103
+  ]
+ },
+ {
+  "file": "fx/fx_butterfly_aura_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   646,
+   596,
+   728,
+   666
+  ],
+  "kind": "fx",
+  "size": [
+   82,
+   70
+  ]
+ },
+ {
+  "file": "fx/fx_crystal_burst_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   698,
+   428,
+   796,
+   588
+  ],
+  "kind": "fx",
+  "size": [
+   98,
+   160
+  ]
+ },
+ {
+  "file": "fx/fx_crystal_cluster_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   568,
+   598,
+   644,
+   672
+  ],
+  "kind": "fx",
+  "size": [
+   76,
+   74
+  ]
+ },
+ {
+  "file": "fx/fx_pillar_eruption_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   886,
+   424,
+   998,
+   596
+  ],
+  "kind": "fx",
+  "size": [
+   112,
+   172
+  ]
+ },
+ {
+  "file": "fx/fx_vortex_ring_hd.png",
+  "source_board": "media_1796118537341_827e8374.jpg",
+  "box": [
+   728,
+   602,
+   874,
+   674
+  ],
+  "kind": "fx",
+  "size": [
+   146,
+   72
+  ]
+ },
+ {
+  "file": "fx/halo_pillar.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   1382,
+   760,
+   1534,
+   1014
+  ],
+  "kind": "fx",
+  "size": [
+   152,
+   254
+  ]
+ },
+ {
+  "file": "fx/rune_seal_active.png",
+  "source_board": "b9210133-d706-465e-a5f9-1547e0264001.png",
+  "box": [
+   1116,
+   608,
+   1200,
+   668
+  ],
+  "kind": "fx",
+  "size": [
+   84,
+   60
+  ]
+ },
+ {
+  "file": "fx/rune_seal_fail.png",
+  "source_board": "b9210133-d706-465e-a5f9-1547e0264001.png",
+  "box": [
+   1320,
+   608,
+   1384,
+   668
+  ],
+  "kind": "fx",
+  "size": [
+   64,
+   60
+  ]
+ },
+ {
+  "file": "fx/tether_warning.png",
+  "source_board": "b9210133-d706-465e-a5f9-1547e0264001.png",
+  "box": [
+   604,
+   766,
+   640,
+   816
+  ],
+  "kind": "fx",
+  "size": [
+   36,
+   50
+  ]
+ },
+ {
+  "file": "fx/vortex_purple.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   1092,
+   742,
+   1358,
+   1004
+  ],
+  "kind": "fx",
+  "size": [
+   266,
+   262
+  ]
+ },
+ {
+  "file": "icons/amulet.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1434,
+   514,
+   1474,
+   554
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/devices/state_active.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   1052,
+   350,
+   1148,
+   434
+  ],
+  "kind": "ui_icon",
+  "size": [
+   96,
+   84
+  ]
+ },
+ {
+  "file": "icons/devices/state_disabled.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   1150,
+   350,
+   1240,
+   434
+  ],
+  "kind": "ui_icon",
+  "size": [
+   90,
+   83
+  ]
+ },
+ {
+  "file": "icons/devices/state_failure.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   1424,
+   350,
+   1512,
+   434
+  ],
+  "kind": "ui_icon",
+  "size": [
+   88,
+   84
+  ]
+ },
+ {
+  "file": "icons/devices/state_overload.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   1242,
+   350,
+   1332,
+   434
+  ],
+  "kind": "ui_icon",
+  "size": [
+   90,
+   84
+  ]
+ },
+ {
+  "file": "icons/devices/state_warning.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   1334,
+   350,
+   1422,
+   434
+  ],
+  "kind": "ui_icon",
+  "size": [
+   88,
+   84
+  ]
+ },
+ {
+  "file": "icons/feather.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1386,
+   560,
+   1426,
+   600
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/flask_cyan.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1386,
+   514,
+   1426,
+   554
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/flask_red.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1340,
+   514,
+   1380,
+   554
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/gem_heart.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1434,
+   607,
+   1474,
+   647
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/key_gold.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1338,
+   437,
+   1378,
+   477
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/key_ornate.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1434,
+   560,
+   1474,
+   600
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/mace.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1434,
+   437,
+   1474,
+   477
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/orb_dark.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1340,
+   607,
+   1380,
+   647
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/orb_gear.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1386,
+   607,
+   1426,
+   647
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/potion_blue.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1384,
+   393,
+   1424,
+   433
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/potion_pink.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1484,
+   393,
+   1524,
+   433
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/potion_purple.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1434,
+   393,
+   1474,
+   433
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/potion_red.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1338,
+   393,
+   1378,
+   433
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/restraints/batons.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1220,
+   768,
+   1348,
+   890
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   120,
+   117
+  ]
+ },
+ {
+  "file": "icons/restraints/blindfold.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1220,
+   650,
+   1348,
+   772
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   121,
+   119
+  ]
+ },
+ {
+  "file": "icons/restraints/chains.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1364,
+   768,
+   1490,
+   894
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   120,
+   119
+  ]
+ },
+ {
+  "file": "icons/restraints/collar.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1080,
+   650,
+   1206,
+   772
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   121,
+   116
+  ]
+ },
+ {
+  "file": "icons/restraints/iron_gag.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1364,
+   650,
+   1490,
+   772
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   120,
+   116
+  ]
+ },
+ {
+  "file": "icons/restraints/magic_bind.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   550,
+   42,
+   638,
+   132
+  ],
+  "kind": "ui_icon",
+  "size": [
+   81,
+   82
+  ]
+ },
+ {
+  "file": "icons/restraints/sabatons.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1080,
+   768,
+   1206,
+   894
+  ],
+  "kind": "restraint_icon",
+  "size": [
+   117,
+   121
+  ]
+ },
+ {
+  "file": "icons/restraints/wing_bar.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   552,
+   210,
+   694,
+   306
+  ],
+  "kind": "ui_icon",
+  "size": [
+   142,
+   96
+  ]
+ },
+ {
+  "file": "icons/restraints/wings.png",
+  "source_board": "1431de37-0a1f-4ded-9b95-5a05a4134c05.png",
+  "box": [
+   702,
+   212,
+   822,
+   306
+  ],
+  "kind": "ui_icon",
+  "size": [
+   116,
+   94
+  ]
+ },
+ {
+  "file": "icons/scroll.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1340,
+   560,
+   1380,
+   600
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/scroll_book.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1484,
+   437,
+   1524,
+   477
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/scroll_case.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1480,
+   607,
+   1520,
+   647
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/tome.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1384,
+   437,
+   1424,
+   477
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/vial.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1480,
+   560,
+   1520,
+   600
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "icons/wand.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   1480,
+   514,
+   1520,
+   554
+  ],
+  "kind": "icon",
+  "size": [
+   96,
+   96
+  ]
+ },
+ {
+  "file": "models/dragonkin.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   778,
+   40,
+   900,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   253,
+   460
+  ]
+ },
+ {
+  "file": "models/fallen_angel.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   55,
+   15,
+   300,
+   385
+  ],
+  "kind": "model",
+  "size": [
+   305,
+   460
+  ]
+ },
+ {
+  "file": "models/kitsune.png",
+  "source_board": "Chains of the Abyssal Choir-3",
+  "box": [
+   430,
+   40,
+   730,
+   372
+  ],
+  "kind": "model",
+  "size": [
+   416,
+   460
+  ]
+ },
+ {
+  "file": "models/rogue.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   275,
+   40,
+   400,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   259,
+   460
+  ]
+ },
+ {
+  "file": "models/tank.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   402,
+   40,
+   527,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   259,
+   460
+  ]
+ },
+ {
+  "file": "models/vampire.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   652,
+   40,
+   775,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   255,
+   460
+  ]
+ },
+ {
+  "file": "models/warrior.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   12,
+   40,
+   138,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   261,
+   460
+  ]
+ },
+ {
+  "file": "models/witch.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   142,
+   24,
+   272,
+   262
+  ],
+  "kind": "model",
+  "size": [
+   251,
+   460
+  ]
+ },
+ {
+  "file": "portraits/dragonkin.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   786,
+   38,
+   892,
+   144
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/fallen_angel.png",
+  "source_board": "Fallen Angel Game Asset Sheet-1",
+  "box": [
+   100,
+   28,
+   262,
+   190
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/rogue.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   285,
+   38,
+   391,
+   144
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/tank.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   412,
+   38,
+   518,
+   144
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/vampire.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   660,
+   38,
+   766,
+   144
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/warrior.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   22,
+   38,
+   128,
+   144
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "portraits/witch.png",
+  "source_board": "Dark Fantasy Anime Game Asset Showcase-9",
+  "box": [
+   152,
+   38,
+   262,
+   148
+  ],
+  "kind": "portrait",
+  "size": [
+   256,
+   256
+  ]
+ },
+ {
+  "file": "restraints/blindfold.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   840,
+   44,
+   1185,
+   306
+  ],
+  "kind": "restraint",
+  "size": [
+   345,
+   258
+  ]
+ },
+ {
+  "file": "restraints/collar_states_sheet_6x1.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   46,
+   845,
+   1084,
+   1018
+  ],
+  "kind": "restraint_sheet_6x1",
+  "size": [
+   1152,
+   176
+  ],
+  "note": "6 collar states (idle, tight, active, overload, cracking, shattered) arrows removed"
+ },
+ {
+  "file": "restraints/cords.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1282,
+   548,
+   1512,
+   644
+  ],
+  "kind": "restraint",
+  "size": [
+   224,
+   94
+  ]
+ },
+ {
+  "file": "restraints/crown_of_thorns.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   1082,
+   188,
+   1218,
+   282
+  ],
+  "kind": "restraint",
+  "size": [
+   136,
+   93
+  ]
+ },
+ {
+  "file": "restraints/gothic_chains.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   678,
+   282,
+   1104,
+   462
+  ],
+  "kind": "restraint",
+  "size": [
+   426,
+   180
+  ]
+ },
+ {
+  "file": "restraints/iron_gag.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1176,
+   16,
+   1518,
+   258
+  ],
+  "kind": "restraint",
+  "size": [
+   338,
+   234
+  ]
+ },
+ {
+  "file": "restraints/manacles.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   6,
+   22,
+   492,
+   260
+  ],
+  "kind": "restraint",
+  "size": [
+   477,
+   230
+  ]
+ },
+ {
+  "file": "restraints/obedience_collar.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   508,
+   6,
+   836,
+   304
+  ],
+  "kind": "restraint",
+  "size": [
+   325,
+   296
+  ]
+ },
+ {
+  "file": "restraints/padlock.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   1106,
+   296,
+   1282,
+   602
+  ],
+  "kind": "restraint",
+  "size": [
+   173,
+   304
+  ]
+ },
+ {
+  "file": "restraints/spiked_sabatons.png",
+  "source_board": "35b5929d-799b-4768-a586-f68df9a64ae8.png",
+  "box": [
+   8,
+   254,
+   428,
+   638
+  ],
+  "kind": "restraint",
+  "size": [
+   413,
+   381
+  ]
+ },
+ {
+  "file": "wings/feather_stage_0.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   776,
+   474,
+   1246,
+   734
+  ],
+  "kind": "wing_feather_stage",
+  "size": [
+   125,
+   260
+  ],
+  "note": "feather density stage 0 separated by slanted band mask"
+ },
+ {
+  "file": "wings/feather_stage_1.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   776,
+   474,
+   1246,
+   734
+  ],
+  "kind": "wing_feather_stage",
+  "size": [
+   175,
+   260
+  ],
+  "note": "feather density stage 1 separated by slanted band mask"
+ },
+ {
+  "file": "wings/feather_stage_2.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   776,
+   474,
+   1246,
+   734
+  ],
+  "kind": "wing_feather_stage",
+  "size": [
+   196,
+   260
+  ],
+  "note": "feather density stage 2 separated by slanted band mask"
+ },
+ {
+  "file": "wings/feather_stage_3.png",
+  "source_board": "a_clean_high_detail_concept_art_asset_sheet_on_a.png",
+  "box": [
+   776,
+   474,
+   1246,
+   734
+  ],
+  "kind": "wing_feather_stage",
+  "size": [
+   187,
+   260
+  ],
+  "note": "feather density stage 3 separated by slanted band mask"
+ },
+ {
+  "file": "wings/halo_ring.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   1216,
+   4,
+   1478,
+   128
+  ],
+  "kind": "wing",
+  "size": [
+   262,
+   124
+  ]
+ },
+ {
+  "file": "wings/wings_barbed.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   756,
+   682,
+   1104,
+   798
+  ],
+  "kind": "wing",
+  "size": [
+   348,
+   116
+  ]
+ },
+ {
+  "file": "wings/wings_energy.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   1128,
+   684,
+   1524,
+   798
+  ],
+  "kind": "wing",
+  "size": [
+   396,
+   114
+  ]
+ },
+ {
+  "file": "wings/wings_folded.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   810,
+   8,
+   1022,
+   214
+  ],
+  "kind": "wing",
+  "size": [
+   212,
+   204
+  ]
+ },
+ {
+  "file": "wings/wings_spread.png",
+  "source_board": "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png",
+  "box": [
+   4,
+   4,
+   416,
+   206
+  ],
+  "kind": "wing",
+  "size": [
+   409,
+   201
+  ]
+ }
+]

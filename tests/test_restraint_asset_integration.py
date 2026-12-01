@@ -1,0 +1,415 @@
+"""Integration tests for extracted HD/restraint art, 6 permanent devices vs removable bounds,
+slow-start progression, Command -> Devices QTEs (incl. Pull Tails), Halo Overrides, and Skill Gamble."""
+from __future__ import annotations
+
+import random
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from tools.headless_bootstrap import install_import_stub_if_missing
+
+install_import_stub_if_missing()
+
+from PIL import Image  # noqa: E402
+
+import main  # noqa: E402
+from core.config import PlayerClass  # noqa: E402
+from core.game_state import GameState, PlayerConfig  # noqa: E402
+from entities.player import FallenAngel, Restraint  # noqa: E402
+from systems import control as ctl  # noqa: E402
+from systems.card_system import library_with_chances, roll_skill_gamble  # noqa: E402
+from systems.combat_system import CombatSystem, Phase  # noqa: E402
+from systems.qte_system import QTE, TypingQTE  # noqa: E402
+from systems.restraint_trials import RuneSequenceTrial  # noqa: E402
+from ui.assets import ASSET_ROOT, ART_RESTRAINT_ICONS, DEVICE_STATE_ICONS, SHEETS, AssetManager, restraint_icon_key  # noqa: E402
+from ui.restraint_map import BINDING_TO_VISUAL, binding_visual_value  # noqa: E402
+from ui.renderer import Character, CharacterKind, RestraintKind  # noqa: E402
+
+
+EXPECTED_EXTRACTED_FILES = (
+    "Art/restraints/manacles.png",
+    "Art/restraints/obedience_collar.png",
+    "Art/restraints/blindfold.png",
+    "Art/restraints/iron_gag.png",
+    "Art/restraints/spiked_sabatons.png",
+    "Art/restraints/gothic_chains.png",
+    "Art/restraints/padlock.png",
+    "Art/restraints/cords.png",
+    "Art/restraints/crown_of_thorns.png",
+    "Art/restraints/collar_states_sheet_6x1.png",
+    "Art/Characters/FallenAngel/pose_idle.png",
+    "Art/Characters/FallenAngel/pose_side.png",
+    "Art/Characters/FallenAngel/pose_calm.png",
+    "Art/Characters/FallenAngel/pose_cast.png",
+    "Art/Characters/FallenAngel/pose_turn.png",
+    "Art/Characters/FallenAngel/pose_restrained.png",
+    "Art/Characters/FallenAngel/pose_kneel.png",
+    "Art/Characters/FallenAngel/pose_back.png",
+    "Art/Characters/FallenAngel/pose_awakened.png",
+    "Art/Characters/FallenAngel/fallen_angel_motion_sheet_4x1.png",
+    "Art/Characters/FallenAngel/Feathers/wings_hd.png",
+    "Art/Devices/OathboundCirclet/halo_crown_0.png",
+    "Art/Devices/OathboundCirclet/halo_crown_cracked.png",
+    "Art/Devices/SeraphicLattice/lattice_wheel_hd.png",
+    "Art/Devices/CelestialTether/tether_whip.png",
+    "Art/Devices/EquilibriumPlates/plate_disc_hd.png",
+    "Art/Devices/CompressionBelt/belt_chain_hd.png",
+    "Art/devices/circlet.png",
+    "Art/devices/harness.png",
+    "Art/devices/lattice.png",
+    "Art/devices/disruptor_core.png",
+    "Art/devices/plates.png",
+    "Art/devices/belt.png",
+    "Art/devices/tether.png",
+    "Art/devices/wing_crest.png",
+    "Art/wings/wings_spread.png",
+    "Art/wings/wings_folded.png",
+    "Art/wings/wings_barbed.png",
+    "Art/wings/wings_energy.png",
+    "Art/wings/halo_ring.png",
+    "Art/wings/feather_stage_0.png",
+    "Art/wings/feather_stage_3.png",
+    "Art/icons/restraints/collar.png",
+    "Art/icons/restraints/blindfold.png",
+    "Art/icons/restraints/iron_gag.png",
+    "Art/icons/restraints/sabatons.png",
+    "Art/icons/restraints/chains.png",
+    "Art/icons/restraints/wing_bar.png",
+    "Art/icons/restraints/magic_bind.png",
+    "Art/icons/devices/state_active.png",
+    "Art/icons/devices/state_disabled.png",
+    "Art/icons/devices/state_overload.png",
+    "Art/icons/devices/state_warning.png",
+    "Art/icons/devices/state_failure.png",
+    "Art/fx/fx_arc_slash_hd.png",
+    "Art/fx/fx_crystal_burst_hd.png",
+    "Art/fx/fx_pillar_eruption_hd.png",
+    "Art/fx/core_discharge.png",
+    "Art/fx/rune_seal_active.png",
+)
+
+EXPECTED_HD_BACKGROUNDS = (
+    "Art/backgrounds/hd_cathedral_sanctum.jpg",
+    "Art/backgrounds/hd_moonlit_bridge.jpg",
+    "Art/backgrounds/hd_floating_citadel.jpg",
+    "Art/backgrounds/hd_stained_chapel.jpg",
+)
+
+
+class ExtractedAssetTests(unittest.TestCase):
+    def test_all_extracted_rgba_sprites_and_hd_bgs_exist(self) -> None:
+        for rel in EXPECTED_EXTRACTED_FILES:
+            path = ASSET_ROOT / rel
+            self.assertTrue(path.is_file(), f"missing extracted asset {rel}")
+            with Image.open(path) as im:
+                self.assertEqual(im.mode, "RGBA", rel)
+                lo, hi = im.getchannel("A").getextrema()
+                self.assertEqual(lo, 0, f"{rel} should have transparent background pixels")
+                self.assertGreater(hi, 180, f"{rel} has unexpectedly low peak opacity")
+        for rel in EXPECTED_HD_BACKGROUNDS:
+            path = ASSET_ROOT / rel
+            self.assertTrue(path.is_file(), f"missing HD background {rel}")
+            with Image.open(path) as im:
+                self.assertEqual(im.size, (1280, 720), rel)
+
+    def test_asset_maps_and_sheet_paths_resolve(self) -> None:
+        am = AssetManager()
+        for key, rel in ART_RESTRAINT_ICONS.items():
+            self.assertTrue(am.exists(rel), key)
+        for key, rel in DEVICE_STATE_ICONS.items():
+            self.assertTrue(am.exists(rel), key)
+        self.assertEqual(restraint_icon_key("Obedience Collar"), "collar")
+        self.assertEqual(restraint_icon_key("Disruptor Core"), "core")
+        self.assertEqual(restraint_icon_key("Wing Bar"), "wing_bar")
+        self.assertIn("collar_states", SHEETS)
+        self.assertIn("angel_motion", SHEETS)
+
+
+class DeviceVsBoundAndSlowStartTests(unittest.TestCase):
+    def test_solo_angel_starts_slow_without_10_bounds(self) -> None:
+        st = GameState(seed=7)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.stage = 1
+        st.spawn_encounter()
+        CombatSystem(st)
+        angel = st.players[0]
+        # Only slow opening hold (CUFFS -> MANACLES, COLLAR) without Turn-1 Curse Cascade flooding bounds
+        self.assertEqual(len(angel.binds), 2)
+        self.assertEqual(len(angel.restraints), 1)
+        # All 6 permanent devices remain equipped by default, separate from removable bounds
+        self.assertEqual(len(angel.permanent_devices_view()), 6)
+        self.assertEqual(len(main._active_restraint_details(angel)), 2)
+
+    def test_devices_stay_permanent_and_separated_from_removable_bounds(self) -> None:
+        angel = FallenAngel("Seraphiel")
+        angel.apply_bind(ctl.Binding.COLLAR)
+        angel.apply_bind(ctl.Binding.WING_BAR)
+        angel.dev.charge = 45
+        angel.dev.tail_mass = 4
+
+        bound_names = dict(main._active_restraint_details(angel))
+        self.assertIn("Obedience Collar", bound_names)
+        self.assertIn("Wing Bar", bound_names)
+        self.assertNotIn("Disruptor Core", bound_names)
+        self.assertNotIn("Halo-Tails x4", bound_names)
+
+        devs = main._active_device_details(angel)
+        self.assertEqual(len(devs), 6)
+        keys = [d["key"] for d in devs]
+        self.assertEqual(keys, ["core", "tails", "circlet", "harness", "lattice", "plates"])
+        self.assertIn("Obedience Collar", main._restraints(angel))
+        self.assertNotIn("Core 45%", main._restraints(angel))
+
+    def test_dormant_angel_with_only_curse_restraints_preserves_count(self) -> None:
+        angel = FallenAngel("Seraphiel")
+        for r in Restraint:
+            angel.restraints.add(r)
+        self.assertEqual(len(main._active_restraint_details(angel)), len(Restraint))
+
+    def test_sidebar_and_journal_render_all_six_devices_and_bounds(self) -> None:
+        angel = FallenAngel("Seraphiel")
+        angel.restraints.add(Restraint.MANACLES)
+        angel.apply_bind(ctl.Binding.COLLAR)
+        angel.dev.charge = 55
+        angel.v51.feather_stage = 2
+        state = SimpleNamespace(players=[angel], log=[SimpleNamespace(text="Collar fastened.", color=(96, 214, 230))])
+
+        class FakeRect:
+            def __init__(self, x, y, w, h):
+                self.x, self.y, self.w, self.h = int(x), int(y), int(w), int(h)
+                self.width, self.height = self.w, self.h
+                self.right, self.bottom = self.x + self.w, self.y + self.h
+                self.centerx, self.centery = self.x + self.w // 2, self.y + self.h // 2
+                self.topleft = (self.x, self.y)
+                self.size = (self.w, self.h)
+
+        class FakeFont:
+            def size(self, text):
+                return (len(str(text)) * 6, 12)
+
+        class FakeSurface:
+            def blit(self, *_a, **_k):
+                return None
+
+            def fill(self, *_a, **_k):
+                return None
+
+        painter = main.Painter.__new__(main.Painter)
+        painter.f = {name: FakeFont() for name in ("huge", "big", "mid", "small", "tiny")}
+        painter.renderer = SimpleNamespace(time=0.0)
+        captured: list[str] = []
+
+        def capture(_surf, _font, text, *_args, **_kwargs):
+            captured.append(str(text))
+            return None
+
+        with mock.patch.object(main.pygame, "Surface", lambda *_a, **_k: FakeSurface(), create=True), \
+             mock.patch.object(main.pygame, "Rect", FakeRect), \
+             mock.patch.object(main.pygame, "draw", SimpleNamespace(rect=lambda *_a, **_k: None, circle=lambda *_a, **_k: None, arc=lambda *_a, **_k: None, line=lambda *_a, **_k: None), create=True), \
+             mock.patch.object(main, "panel", lambda *_a, **_k: None), \
+             mock.patch.object(main, "draw_text", capture):
+            painter.run_sidebar(FakeSurface(), state)
+            painter.journal_overlay(FakeSurface(), state, focus="devices")
+
+        joined = " ".join(captured)
+        self.assertIn("Obedience Collar", joined)
+        self.assertIn("DEVICES (6 PERM)", joined)
+        self.assertIn("CORE 55%", joined)
+        self.assertIn("Circlet", joined)
+        self.assertIn("Harness", joined)
+        self.assertIn("Lattice", joined)
+        self.assertIn("Plates", joined)
+        self.assertIn("Oathbound Circlet", joined)
+        self.assertIn("Seraphic Lattice", joined)
+
+    def test_binding_visual_map_and_sync_visual_restraints(self) -> None:
+        for bname, kv in BINDING_TO_VISUAL.items():
+            self.assertEqual(binding_visual_value(bname), kv)
+            RestraintKind(kv)
+
+        app = main.GameApp.__new__(main.GameApp)
+        app._visual_restraint_map = {}
+        st = GameState(seed=17)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.spawn_encounter()
+        angel = st.players[0]
+        angel.apply_bind(ctl.Binding.COLLAR)
+        angel.dev.charge = 72
+        angel.v51.feather_stage = 3
+        app.state = st
+        app.chars = [Character(CharacterKind.FALLEN_ANGEL, angel.name, 260, 500)]
+        app._sync_visual_restraints()
+
+        ch = app.chars[0]
+        self.assertEqual(ch.core_charge, 72)
+        self.assertEqual(ch.feather_stage, 3)
+        collar_vis = ch.restraint(RestraintKind.OBEDIENCE_COLLAR)
+        self.assertIsNotNone(collar_vis)
+        self.assertTrue(collar_vis.party_bound)
+        self.assertEqual(collar_vis.display_name, "Obedience Collar")
+        self.assertIs(app._visual_restraint_map[(ch.uid, RestraintKind.OBEDIENCE_COLLAR)], ctl.Binding.COLLAR)
+
+
+class DevicesCommandAndSkillGambleTests(unittest.TestCase):
+    def test_command_devices_includes_pull_tails_and_qte_reductions(self) -> None:
+        st = GameState(seed=19)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL), PlayerConfig("W", PlayerClass.WARRIOR)], "Normal", endless=False)
+        st.spawn_encounter()
+        angel = st.players[0]
+        c = CombatSystem(st)
+        for _ in range(500):
+            if c.phase is Phase.MENU and c.active is angel:
+                break
+            if c.phase in (Phase.MENU, Phase.TARGET):
+                c.handle_key("return")
+            elif c.phase is Phase.QTE:
+                c.update(60.0)
+            else:
+                c.update(0.5)
+        self.assertIs(c.active, angel)
+        cmd = next(m for m in c.menu if m.label == "Command")
+        c._activate(cmd)
+        dev_entry = next(m for m in c.menu if m.label == "Devices")
+        c._activate(dev_entry)
+        self.assertEqual(c.menu_mode, "devices")
+        labels = [m.label for m in c.menu]
+        self.assertIn("Pull Tails", labels)
+        self.assertIn("Vent Disruptor Core", labels)
+        self.assertIn("Stabilize Circlet", labels)
+        self.assertIn("Attune Lattice & Harness", labels)
+        self.assertIn("Shed Feathers & Balance", labels)
+        self.assertIn("Calibrate Belt", labels)
+
+        # Activating Stabilize Circlet enters a multi-step RuneSequenceTrial QTE (no single-click win!)
+        angel.v51.halo_stability = 60
+        angel.v51.override_active = "invert"
+        circ = next(m for m in c.menu if m.payload == "circlet")
+        c._activate(circ)
+        self.assertEqual(c.phase, Phase.QTE)
+        self.assertIsInstance(c.qte, RuneSequenceTrial)
+        c._execute(True)
+        self.assertGreater(angel.v51.halo_stability, 60)
+        self.assertIsNone(angel.v51.override_active)
+
+    def test_halo_override_invert_reverses_menu_direction(self) -> None:
+        st = GameState(seed=23)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL), PlayerConfig("W", PlayerClass.WARRIOR)], "Normal", endless=False)
+        st.spawn_encounter()
+        angel = st.players[0]
+        c = CombatSystem(st)
+        for _ in range(400):
+            if c.phase is Phase.MENU and c.active is angel:
+                break
+            c.handle_key("return") if c.phase in (Phase.MENU, Phase.TARGET) else c.update(60.0 if c.phase is Phase.QTE else 0.5)
+        angel.v51.override_active = "invert"
+        start_idx = c.menu_idx
+        c.handle_key("down")
+        # With invert active, "down" moves upward (-1 modulo len(menu))
+        self.assertEqual(c.menu_idx, (start_idx - 1) % len(c.menu))
+
+    def test_skill_menu_is_5_to_7_gamble_with_library_chances(self) -> None:
+        lib = library_with_chances("WARRIOR", stage=2)
+        self.assertGreater(len(lib), 5)
+        self.assertAlmostEqual(sum(r["chance_pct"] for r in lib), 100.0, places=3)
+        rolled = roll_skill_gamble(random.Random(1), "WARRIOR", count=3)
+        self.assertEqual(len(rolled), 3)
+
+        st = GameState(seed=31)
+        st.new_run([PlayerConfig("H", PlayerClass.WARRIOR)], "Normal", endless=False)
+        st.spawn_encounter()
+        c = CombatSystem(st)
+        c._open_skills()
+        self.assertEqual(c.menu_mode, "skill")
+        combat_rows = [m for m in c.menu if m.ability is not None or m.kind == "card"]
+        self.assertTrue(5 <= len(combat_rows) <= 7, f"expected 5-7 skill+card choices, got {len(combat_rows)}")
+        self.assertNotIn("Library & Odds", [m.label for m in c.menu])
+        self.assertIn("Reroll Gamble", [m.label for m in c.menu])
+        self.assertEqual(c.menu[-1].label, "Back")
+        # Probability hint is surfaced right on the card tile entry
+        self.assertTrue(any("%" in m.cost for m in c.menu if m.kind == "card"))
+
+    def test_tails_999x_spiked_crystalline_and_core_500_overload(self) -> None:
+        st = GameState(seed=41)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.spawn_encounter()
+        angel = st.players[0]
+        c = CombatSystem(st)
+        # Escalate stacks -> 999x -> SPIKED -> CRYSTALLINE
+        angel.dev.turns = 1
+        for _ in range(7):
+            angel.dev.grow_tail_escalation()
+        self.assertEqual(angel.dev.tail_stacks, 999)
+        self.assertEqual(angel.dev.tail_form, "NORMAL")
+        angel.dev.grow_tail_escalation()
+        self.assertEqual(angel.dev.tail_form, "SPIKED")
+        angel.dev.grow_tail_escalation()
+        self.assertEqual(angel.dev.tail_form, "CRYSTALLINE")
+        # Turn start with Crystalline inflicts heavy non-lethal damage + debuffs
+        angel.hp = angel.max_hp
+        angel.lucidity = 80.0
+        angel.dev.pulled = False
+        angel.dev.turns = 5
+        angel.dev.tail_form = "SPIKED"  # next turn mutates to CRYSTALLINE
+        angel.on_turn_start(c)
+        self.assertEqual(angel.dev.tail_form, "CRYSTALLINE")
+        self.assertLess(angel.hp, angel.max_hp)
+        self.assertGreaterEqual(angel.hp, 1)
+        self.assertTrue(angel.statuses)
+        # Pull reduces CRYSTALLINE -> SPIKED -> NORMAL and halves stacks
+        angel.use("pull", None, True, c)
+        self.assertEqual(angel.dev.tail_form, "SPIKED")
+        angel.use("pull", None, True, c)
+        self.assertEqual(angel.dev.tail_form, "NORMAL")
+        self.assertLess(angel.dev.tail_stacks, 999)
+
+        # Unstabilized Core latches at 100% then doubles 100 -> 200 -> 400 -> 500
+        angel.dev.reset()
+        angel.lucidity = 95.0
+        angel.dev.charge = 85
+        angel.dev.stabilized = False
+        angel.core_add(c, 15)
+        self.assertEqual(angel.dev.charge, 100)
+        angel.lucidity = 95.0
+        angel.on_turn_start(c)
+        self.assertEqual(angel.dev.charge, 200)
+        angel.lucidity = 95.0
+        angel.on_turn_start(c)
+        self.assertEqual(angel.dev.charge, 400)
+        angel.lucidity = 95.0
+        angel.on_turn_start(c)
+        self.assertEqual(angel.dev.charge, 500)
+        self.assertGreaterEqual(angel.hp, 1)
+
+    def test_no_t_pose_and_enemy_remote_control_angel_only_and_voices(self) -> None:
+        from ui.art_sprite import _select_angel_pose
+        from systems.audio_system import AudioSystem
+        am = AssetManager()
+        for ctx in ({}, {"core_charge": 75}, {"tail_mass": 32}, {"tail_form": "CRYSTALLINE"}):
+            _, pose = _select_angel_pose(am, ctx, set())
+            self.assertNotEqual(pose, "pose_cast")
+            self.assertIn(pose, ("pose_calm", "pose_idle", "pose_restrained"))
+        for vkey in ("angel_hurt", "angel_bind", "angel_shock", "angel_struggle"):
+            self.assertIn(vkey, AudioSystem.SFX_NAMES)
+
+        # Enemy Remote Control activates ONLY when Angel is present
+        st_w = GameState(seed=51)
+        st_w.new_run([PlayerConfig("Garrick", PlayerClass.WARRIOR)], "Normal", endless=False)
+        st_w.spawn_encounter()
+        cw = CombatSystem(st_w)
+        cw._enemy_remote_control(st_w.enemies[0])
+        self.assertEqual(cw._last_remote_ctrl, "")
+
+        st_a = GameState(seed=52)
+        st_a.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st_a.spawn_encounter()
+        ca = CombatSystem(st_a)
+        ca.round_no = 2
+        st_a.players[0].end_hold()
+        st_a.players[0].restraints = {Restraint.ANCHOR}
+        ca._enemy_remote_control(st_a.enemies[0])
+        self.assertTrue(bool(ca._last_remote_ctrl))
+
+
+if __name__ == "__main__":
+    unittest.main()
