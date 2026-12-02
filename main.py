@@ -787,6 +787,7 @@ class Painter:
         self._hand_t = 0.0
         self._hand_cache: dict[tuple, Any] = {}
         self.device_hits: list[tuple[dict[str, Any], Any]] = []
+        self.bound_hits: list[tuple[dict[str, Any], Any]] = []
         self.skill_card_hits: list[tuple[int, Any]] = []
         self.menu_hits: list[tuple[int, Any, Any]] = []
         self._hover_point: Optional[tuple[float, float]] = None
@@ -1367,17 +1368,17 @@ class Painter:
         draw_text(surf, tiny, fit_text(tiny, hint_line, dw), (dx, r.bottom - 20), MUTED, shadow=False)
 
     def _draw_skill_card_menu(self, surf: pygame.Surface, r: pygame.Rect, items: list[Any], idx: int) -> None:
-        """Render the Skill menu as interactive visual RPG Card Tiles (5-7 skills/gamble cards) + Reroll/Back pills."""
+        """Render 4 clean Skill Cards (ATK / DEF / GEAR / UTIL) + Reshuffle and Back pills."""
         tiny, small = self.f["tiny"], self.f["small"]
         assets = getattr(self, "assets", None)
         ctrl_pairs = [(gi, items[gi]) for gi in range(len(items)) if getattr(items[gi], "kind", "") in ("skill_reroll", "back")]
         card_pairs = [(gi, items[gi]) for gi in range(len(items)) if getattr(items[gi], "kind", "") not in ("skill_reroll", "back")]
         n = len(card_pairs)
-        gap = 5
-        avail_w = r.w - 16
-        cw = max(56, min(86, (avail_w - max(0, n - 1) * gap) // max(1, n)))
+        gap = 8
+        avail_w = r.w - 20
+        cw = max(72, min(104, (avail_w - max(0, n - 1) * gap) // max(1, n)))
         total_w = n * cw + max(0, n - 1) * gap
-        cx0 = r.x + max(8, (r.w - total_w) // 2)
+        cx0 = r.x + max(10, (r.w - total_w) // 2)
         cy0 = r.y + 30
         ch = 84
 
@@ -1387,75 +1388,81 @@ class Painter:
             lift = -4 if sel else 0
             cr = pygame.Rect(cx0 + slot * (cw + gap), cy0 + lift, cw, ch)
             self.skill_card_hits.append((gi, cr))
-            card_ref = getattr(item, "card", None)
-            hint_str = str(getattr(item, "hint", "") or "").lower()
-            if "legendary" in hint_str or "signature" in hint_str:
-                bkey = "back_red"
-            elif "epic" in hint_str:
-                bkey = "back_gold"
-            elif "rare" in hint_str or card_ref is not None:
-                bkey = "back_purple"
+            kind = str(getattr(item, "kind", "") or "")
+            ab = getattr(item, "ability", None)
+            ab_key = getattr(ab, "key", "") if ab is not None else ""
+            payload = str(getattr(item, "payload", "") or "")
+            if payload == "ATK" or (ab is not None and ab.target.name in ("ENEMY", "ALL_ENEMIES")):
+                cat, cat_col, bkey = "ATK", BLOOD, "back_red"
+            elif kind in ("device_qte", "ventcore", "throttle", "standdown") or ab_key in ("pull", "break"):
+                cat, cat_col, bkey = "GEAR", GOLD, "back_gold"
+            elif payload == "DEF" or ab_key in ("guard", "provoke", "pierce"):
+                cat, cat_col, bkey = "DEF", CYAN, "back_blue"
             else:
-                bkey = "back_blue"
+                card_ref = getattr(item, "card", None)
+                hint_low = str(getattr(item, "hint", "") or "").lower()
+                if card_ref is not None and any(w in hint_low for w in ("dmg", "damage", "strike", "fire", "frost", "storm")):
+                    cat, cat_col, bkey = "ATK", BLOOD, "back_red"
+                elif any(w in hint_low for w in ("guard", "heal", "ward", "lucidity", "luc")):
+                    cat, cat_col, bkey = "DEF", CYAN, "back_blue"
+                else:
+                    cat, cat_col, bkey = "UTIL", RUNE_PURPLE, "back_purple"
+
             back_im = assets.card(bkey, (cw, ch)) if assets is not None and hasattr(assets, "card") else None
             if back_im is not None:
                 surf.blit(back_im, cr.topleft)
             else:
                 pygame.draw.rect(surf, (34, 22, 54), cr, border_radius=6)
             shade = pygame.Surface((cw - 4, ch - 4), pygame.SRCALPHA)
-            shade.fill((12, 8, 22, 165 if enabled else 215))
+            shade.fill((10, 6, 20, 175 if enabled else 220))
             surf.blit(shade, (cr.x + 2, cr.y + 2))
-            border = GOLD if sel else ((130, 102, 185) if enabled else (64, 52, 86))
+            border = GOLD if sel else (cat_col if enabled else (64, 52, 86))
             pygame.draw.rect(surf, border, cr, 2 if sel else 1, border_radius=6)
 
-            cost_str = str(getattr(item, "cost", "") or "free")
-            odds = ""
-            if "·" in cost_str:
-                left_c, right_o = cost_str.split("·", 1)
-                cost_str, odds = left_c.strip(), right_o.strip()
-            tag_col = GOLD if card_ref is not None else CYAN
-            draw_text(surf, tiny, fit_text(tiny, odds if odds else "SKILL", cw - 8), (cr.centerx, cr.y + 4),
-                      tag_col if enabled else DIM, "midtop", shadow=False)
+            # Top type badge
+            draw_text(surf, tiny, cat, (cr.centerx, cr.y + 4), cat_col if enabled else DIM, "midtop", shadow=False)
+            # Card title (up to 2 clean lines)
             name_words = str(getattr(item, "label", "")).split()
             l1, l2 = "", ""
             for w in name_words:
-                if not l1 or tiny.size(l1 + " " + w)[0] <= cw - 8:
+                if not l1 or tiny.size(l1 + " " + w)[0] <= cw - 10:
                     l1 = (l1 + " " + w).strip()
-                elif not l2 or tiny.size(l2 + " " + w)[0] <= cw - 8:
+                elif not l2 or tiny.size(l2 + " " + w)[0] <= cw - 10:
                     l2 = (l2 + " " + w).strip()
-            draw_text(surf, tiny, fit_text(tiny, l1, cw - 8), (cr.centerx, cr.y + 26),
+            draw_text(surf, tiny, fit_text(tiny, l1, cw - 8), (cr.centerx, cr.y + 25),
                       GOLD if sel else (BONE if enabled else DIM), "midtop", shadow=False)
             if l2:
-                draw_text(surf, tiny, fit_text(tiny, l2, cw - 8), (cr.centerx, cr.y + 40),
+                draw_text(surf, tiny, fit_text(tiny, l2, cw - 8), (cr.centerx, cr.y + 39),
                           GOLD if sel else (BONE if enabled else DIM), "midtop", shadow=False)
-            draw_text(surf, tiny, fit_text(tiny, cost_str[:10], cw - 8), (cr.centerx, cr.bottom - 17),
+            cost_str = str(getattr(item, "cost", "") or "Free").split("·")[0].strip()
+            draw_text(surf, tiny, fit_text(tiny, cost_str[:12], cw - 8), (cr.centerx, cr.bottom - 17),
                       CYAN if enabled else BLOOD, "midtop", shadow=False)
 
-        # Bottom detail strip + tactile Reroll / Back pills
+        # Clean straight detail bar + Reshuffle / Back buttons
         chosen = items[idx]
-        det_w = r.w - 190
+        det_w = r.w - 186
         lbl = str(getattr(chosen, "label", ""))
-        cst = str(getattr(chosen, "cost", "") or "No cost")
+        cst = str(getattr(chosen, "cost", "") or "Free").split("·")[0].strip()
         hnt = str(getattr(chosen, "hint", ""))
-        draw_text(surf, tiny, fit_text(tiny, f"{lbl}  |  {cst}", det_w), (r.x + 12, r.y + 120), GOLD, shadow=False)
+        draw_text(surf, tiny, fit_text(tiny, f"{lbl}  ·  {cst}", det_w), (r.x + 12, r.y + 120), GOLD, shadow=False)
         for li, line in enumerate(LAY.wrap_lines(lambda t: tiny.size(t)[0], hnt, det_w, 2)):
             draw_text(surf, tiny, line, (r.x + 12, r.y + 135 + li * 13), BONE, shadow=False)
 
-        bx = r.right - 174
+        bx = r.right - 168
         by = r.y + 124
         for gi, item in ctrl_pairs:
             sel = (gi == idx)
             en = bool(getattr(item, "enabled", True))
-            bw = 98 if getattr(item, "kind", "") == "skill_reroll" else 62
+            is_rr = getattr(item, "kind", "") == "skill_reroll"
+            bw = 92 if is_rr else 60
             btn = pygame.Rect(bx, by, bw, 36)
             self.skill_card_hits.append((gi, btn))
             pygame.draw.rect(surf, (56, 36, 88) if sel else (28, 18, 44), btn, border_radius=5)
-            pygame.draw.rect(surf, GOLD if sel else (RUNE_PURPLE if en else DIM), btn, 2 if sel else 1, border_radius=5)
-            draw_text(surf, tiny, fit_text(tiny, str(getattr(item, "label", "")), bw - 6),
-                      (btn.centerx, btn.y + 5), GOLD if sel else (BONE if en else DIM), "midtop", shadow=False)
-            if getattr(item, "cost", ""):
-                draw_text(surf, tiny, str(getattr(item, "cost", "")), (btn.centerx, btn.y + 20),
-                          CYAN if en else MUTED, "midtop", shadow=False)
+            pygame.draw.rect(surf, GOLD if sel else (CYAN if is_rr else RUNE_PURPLE), btn, 2 if sel else 1, border_radius=5)
+            draw_text(surf, tiny, str(getattr(item, "label", "")),
+                      (btn.centerx, btn.y + 6), GOLD if sel else (BONE if en else DIM), "midtop", shadow=False)
+            sub_txt = "All cards" if is_rr else "ESC"
+            draw_text(surf, tiny, sub_txt, (btn.centerx, btn.y + 20), MUTED, "midtop", shadow=False)
             bx += bw + 6
 
     def draw_control_grid(self, surf: pygame.Surface, view: dict, panel_rect: pygame.Rect) -> None:
@@ -2046,7 +2053,8 @@ class Painter:
                 angel_pair = (p.dev.view(), v51_view, perm_list)
                 break
         self.device_hits = []
-        row_step = 28 if len(bound) >= 5 else 31
+        self.bound_hits = []
+        row_step = 30 if len(bound) >= 5 else 33
         dev_block_h = 118 if angel_pair else 0
         height = (27 + (16 if not log_rows else 14 * len(log_rows) - 4) + 12 + 22 + row_step * max(1, len(bound))
                   + (18 if bound else 0) + 8 + dev_block_h)
@@ -2078,22 +2086,51 @@ class Painter:
         if not bound:
             draw_text(surf, font, "No removable bounds.", (r.x + 9, y), MUTED, shadow=False)
             return
+        short_rules = {
+            "penitent manacles": ("Type word on Attack", (255, 196, 92)),
+            "iron gag": ("Mash QTE on Items", (232, 132, 168)),
+            "sensory deprivation": ("Hides enemy intents", (170, 118, 255)),
+            "spiked sabatons": ("25% recoil damage", (236, 96, 118)),
+            "barbed wings": ("Bleed & -3 STA/turn", (226, 70, 84)),
+            "abyssal anchor": ("Locks Dash, -4 STA", (140, 178, 255)),
+            "obedience collar": ("Shocks defiance (-HP)", (96, 214, 230)),
+            "leather cuffs": ("Type word on Attack", (255, 196, 92)),
+            "heavy chain": ("Locks Dash, -4 STA", (140, 178, 255)),
+            "silk cords": ("Break costs +10 STA", (222, 152, 240)),
+            "wing bar": ("Locks Dash", (172, 160, 216)),
+            "magic bind": ("Seals Halo skill", (186, 110, 255)),
+            "spotlight": ("3x enemy aggro", (255, 224, 110)),
+        }
         shown = 0
         for owner, label, desc in bound:
             if y > r.bottom - 29:
                 break
-            shift = self.restraint_row_icon(surf, label, r.x + 9, y - 1)
-            draw_text(surf, font, fit_text(font, f"{owner}: {label}", r.width - 18 - shift), (r.x + 9 + shift, y), WARN, shadow=False)
-            draw_text(surf, font, fit_text(font, str(desc), r.width - 18), (r.x + 9, y + 13), MUTED, shadow=False)
+            b_box = pygame.Rect(r.x + 5, y - 2, r.width - 10, row_step - 3)
+            s_rule, b_col = short_rules.get(str(label).lower(), (fit_text(font, str(desc), r.width - 22), WARN))
+            pygame.draw.rect(surf, (24, 15, 36), b_box, border_radius=4)
+            pygame.draw.rect(surf, (78, 52, 112), b_box, 1, border_radius=4)
+            shift = self.restraint_row_icon(surf, label, r.x + 9, y + 1, 13)
+            draw_text(surf, font, fit_text(font, str(label), r.width - 20 - shift), (r.x + 9 + shift, y), b_col, shadow=False)
+            draw_text(surf, font, fit_text(font, s_rule, r.width - 20), (r.x + 11, y + 13), BONE, shadow=False)
+            self.bound_hits.append(({
+                "name": f"{owner}: {label}",
+                "icon": restraint_icon_key(label),
+                "reading": s_rule,
+                "effect": str(desc),
+                "reduce": "Skill -> Break Free / [E] on figure",
+                "state": "warning",
+                "kind": "bound",
+                "accent": b_col,
+            }, b_box))
             y += row_step
             shown += 1
-        footer = (f"+{len(bound) - shown} more   [H] journal"
-                  if shown < len(bound) else "Hover device or [H] info")
+        footer = (f"+{len(bound) - shown} more   [H] info"
+                  if shown < len(bound) else "Hover item or [H] info")
         draw_text(surf, font, footer, (r.x + 9, r.bottom - 17), MUTED, shadow=False)
 
     def draw_hovered_device_tooltip(self, surf: pygame.Surface, mouse_virtual: Optional[tuple[float, float]] = None) -> None:
-        """Render a rich info & logo popup when hovering any of the 6 permanent devices in the sidebar."""
-        hits = getattr(self, "device_hits", None) or []
+        """Render a custom info card when hovering any Permanent Device or Removable Bound in the sidebar."""
+        hits = list(getattr(self, "device_hits", None) or []) + list(getattr(self, "bound_hits", None) or [])
         if not hits:
             return
         pt = mouse_virtual or self._hover_point
@@ -2103,12 +2140,13 @@ class Painter:
         hovered = next((item for item, box in hits if box.collidepoint(int(px), int(py))), None)
         if hovered is None:
             return
-        tw, th = 310, 132
+        tw, th = 312, 132
         tx = min(W - tw - 12, LAY.SIDEBAR_X + LAY.SIDEBAR_W + 10)
         ty = max(56, min(H - th - 12, int(py) - 24))
         box = pygame.Rect(tx, ty, tw, th)
+        is_bound = hovered.get("kind") == "bound"
         st = str(hovered.get("state", "active"))
-        accent = BLOOD if st == "overload" else (WARN if st == "warning" else CYAN)
+        accent = hovered.get("accent") or (BLOOD if st == "overload" else (WARN if st == "warning" else CYAN))
         panel(surf, box, accent=accent, alpha=244)
         assets = getattr(self, "assets", None)
         ic = assets.restraint_icon(str(hovered.get("icon", hovered.get("key", "core"))), 24) if assets is not None and hasattr(assets, "restraint_icon") else None
@@ -2116,13 +2154,15 @@ class Painter:
         if ic is not None:
             surf.blit(ic, (box.x + 10, box.y + 10))
             title_x = box.x + 40
-        draw_text(surf, self.f["small"], str(hovered.get("name", "Device")), (title_x, box.y + 9), GOLD, shadow=False)
-        draw_text(surf, self.f["tiny"], f"PERMANENT  ·  {hovered.get('reading', '')}", (title_x, box.y + 27), accent, shadow=False)
-        y = box.y + 47
+        draw_text(surf, self.f["small"], fit_text(self.f["small"], str(hovered.get("name", "Device")), tw - 52),
+                  (title_x, box.y + 9), GOLD, shadow=False)
+        kind_tag = "REMOVABLE BOUND" if is_bound else "PERMANENT DEVICE"
+        draw_text(surf, self.f["tiny"], f"{kind_tag}  ·  {hovered.get('reading', '')}", (title_x, box.y + 27), accent, shadow=False)
+        y = box.y + 48
         for line in LAY.wrap_lines(lambda t: self.f["tiny"].size(t)[0], str(hovered.get("effect", "")), tw - 22, 3):
             draw_text(surf, self.f["tiny"], line, (box.x + 11, y), BONE, shadow=False)
             y += 14
-        draw_text(surf, self.f["tiny"], fit_text(self.f["tiny"], f"Reduce: {hovered.get('reduce', '')}", tw - 22),
+        draw_text(surf, self.f["tiny"], fit_text(self.f["tiny"], f"Action: {hovered.get('reduce', '')}", tw - 22),
                   (box.x + 11, box.bottom - 20), CYAN, shadow=False)
 
     def journal_overlay(self, surf: pygame.Surface, state: Any, offset: int = 0,
@@ -2176,7 +2216,7 @@ class Painter:
             draw_text(surf, self.f["small"], "6 PERMANENT DEVICES (REDUCIBLE)", (split + 14, box.y + 77), CYAN, shadow=False)
             ry = box.y + 100
             draw_text(surf, self.f["tiny"],
-                      "All 6 remain active permanently — reduce in Command -> Devices. ([TAB] view Bounds)",
+                      "All 6 remain active permanently — reduce via Skill Cards. ([TAB] view Bounds)",
                       (split + 14, ry), MUTED, shadow=False)
             ry += 18
             for player, item in all_devs:
@@ -2281,7 +2321,10 @@ class Painter:
 # ======================================================================================================
 class GameApp:
     def __init__(self, seed: Optional[int] = None, max_frames: int = 0) -> None:
-        pygame.mixer.pre_init(44100, -16, 2, 512)
+        if IS_WEB:
+            pygame.mixer.pre_init(22050, -16, 2, 1024)
+        else:
+            pygame.mixer.pre_init(44100, -16, 2, 512)
         pygame.init()
         pygame.display.set_caption(TITLE)
         # Keep user state outside the source tree; old project-local saves are copied, never moved.
@@ -2319,6 +2362,8 @@ class GameApp:
         self._touch_buttons: list[tuple[int, str, pygame.Rect]] = []
         self._touch_toggle_rect = pygame.Rect(W - 76, 48, 66, 20)
         self._audio_warning_keys: set[str] = set()
+        self._last_bgm_level: int = 1
+        self._web_audio_unlocked: bool = not IS_WEB
         self.show_journal = False
         self.journal_offset = 0
         self.journal_restraint_offset = 0
@@ -2429,7 +2474,30 @@ class GameApp:
         del self.popups[:-POPUP_MAX]
 
     def _music(self, idx: int) -> None:
-        self.audio.play_bgm(int(clamp(idx, 1, 3)))
+        lv = int(clamp(idx, 1, 3))
+        self._last_bgm_level = lv
+        self.audio.play_bgm(lv)
+
+    def _ensure_web_audio(self) -> None:
+        """Unlock/resume WebAudio inside the first browser user gesture (click/tap/key)."""
+        if not IS_WEB or getattr(self, "_web_audio_unlocked", True):
+            return
+        self._web_audio_unlocked = True
+        try:
+            import platform
+            mm = getattr(getattr(platform, "window", None), "MM", None)
+            if mm is not None and hasattr(mm, "resume"):
+                mm.resume()
+        except Exception:  # noqa: BLE001
+            pass
+        if isinstance(self.audio, _SilentAudio) or not getattr(self.audio, "enabled", False):
+            try:
+                self.audio = ProceduralAudioSystem(async_bgm=False)
+                self._apply_audio_settings()
+            except (pygame.error, OSError, RuntimeError):
+                return
+        if not self.audio.is_bgm_playing():
+            self._music(getattr(self, "_last_bgm_level", 1))
 
     def _apply_audio_settings(self) -> None:
         settings = getattr(self, "settings", {})
@@ -2685,7 +2753,7 @@ class GameApp:
         if not isinstance(owner, FallenAngel) or restraint is None:
             return
         if isinstance(restraint, ControlBinding):
-            self.notify(f"{restraint.label} is party-bound — release via Command -> Bind.", MUTED, 2.2)
+            self.notify(f"{restraint.label} is party-bound (allies control release).", MUTED, 2.2)
             self._play_sfx("chain_clank", 0.5)
             return
         old_phase = _pname(getattr(self.combat, "phase", ""))
@@ -3182,10 +3250,12 @@ class GameApp:
         if ev.type in (getattr(pygame, "MOUSEMOTION", -9001), getattr(pygame, "MOUSEBUTTONDOWN", -9002)):
             self._mouse_combat(ev)
         if ev.type == getattr(pygame, "FINGERDOWN", -9003):
+            self._ensure_web_audio()
             self.touch_mode = True
             self._handle_pointer_tap((float(getattr(ev, "x", 0.0)) * W, float(getattr(ev, "y", 0.0)) * H))
             return
         if ev.type == getattr(pygame, "MOUSEBUTTONDOWN", -9002) and getattr(ev, "button", 0) == 1:
+            self._ensure_web_audio()
             dw, dh = self.display.get_size()
             pos = getattr(ev, "pos", None)
             if pos is not None and dw > 0 and dh > 0:
@@ -3193,6 +3263,7 @@ class GameApp:
                     return
         if ev.type != pygame.KEYDOWN:
             return
+        self._ensure_web_audio()
         if (ev.key == getattr(pygame, "K_h", -9999) and self.state is not None and
                 self.screen in (Screen.COMBAT, Screen.REWARDS, Screen.HUB, Screen.SHOP, Screen.SLOTS, Screen.ENDING, Screen.DIALOGUE) and
                 not busy_combat_key):

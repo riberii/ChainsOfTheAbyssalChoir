@@ -30,9 +30,9 @@ def _pick(c, label):
 
 
 class MinimalMenuTests(unittest.TestCase):
-    def test_root_menu_is_attack_skill_item_command_for_the_angel(self):
+    def test_root_menu_is_attack_skill_item_for_the_angel(self):
         _st, c, _angel_ = _angel()
-        self.assertEqual([m.label for m in c.menu], ["Attack", "Skill", "Item", "Command"])
+        self.assertEqual([m.label for m in c.menu], ["Attack", "Skill", "Item"])
 
     def test_other_classes_get_no_command_entry_and_no_cards_row(self):
         st, c = _fight([PlayerClass.WARRIOR, PlayerClass.WITCH], 2, 5)
@@ -50,15 +50,21 @@ class MinimalMenuTests(unittest.TestCase):
         self.assertIsNotNone(attack.ability)
         self.assertIs(attack.ability.target, Target.ENEMY)
 
-    def test_skill_submenu_has_the_rest_plus_cards_and_back_returns(self):
-        _st, c, angel = _angel()
+    def test_skill_submenu_deals_four_cards_plus_full_reshuffle_and_back_returns(self):
+        _st, c, _angel_ = _angel()
         _pick(c, "Skill")
+        cards_1 = [m.label for m in c.menu if m.kind not in ("skill_reroll", "back")]
         keys = [m.ability.key for m in c.menu if m.ability]
+        self.assertEqual(len(cards_1), 4)
         self.assertNotIn("slash", keys)
-        self.assertIn("break", keys)
+        self.assertIn("Reshuffle", [m.label for m in c.menu])
         self.assertEqual(c.menu[-1].label, "Back")
+        _pick(c, "Reshuffle")
+        cards_2 = [m.label for m in c.menu if m.kind not in ("skill_reroll", "back")]
+        self.assertEqual(len(cards_2), 4)
+        self.assertNotEqual(cards_1, cards_2)
         c.handle_key("escape")
-        self.assertEqual([m.label for m in c.menu][:2], ["Attack", "Skill"])
+        self.assertEqual([m.label for m in c.menu][:3], ["Attack", "Skill", "Item"])
 
     def test_numeric_shortcuts_still_work_on_the_root_menu(self):
         _st, c, _a = _angel()
@@ -69,7 +75,7 @@ class MinimalMenuTests(unittest.TestCase):
 class CommandTests(unittest.TestCase):
     def test_bind_spends_mana_adds_the_bind_and_lowers_options(self):
         _st, c, angel = _angel()
-        _pick(c, "Command")
+        c._open_command()
         _pick(c, "Bind")
         mana = angel.mana
         _pick(c, "Magic Bind")
@@ -110,7 +116,7 @@ class CommandTests(unittest.TestCase):
         _st, c, angel = _angel()
         angel.apply_bind(ctl.Binding.CHAIN)
         angel.apply_bind(ctl.Binding.CORDS)
-        _pick(c, "Command")
+        c._open_command()
         _pick(c, "Bind")
         _pick(c, "Release All")
         self.assertFalse(angel.binds)
@@ -118,7 +124,7 @@ class CommandTests(unittest.TestCase):
 
     def test_trap_and_step_through_the_menu_and_a_glyph_shocks(self):
         _st, c, angel = _angel()
-        _pick(c, "Command")
+        c._open_command()
         _pick(c, "Set Trap")
         mana = angel.mana
         self.assertTrue(c.pick_cell("B1"))
@@ -189,7 +195,7 @@ class CommandTests(unittest.TestCase):
         _st, c, angel = _angel()
         angel.apply_bind(ctl.Binding.COLLAR)
         angel.stamina, angel.lucidity, hp = 20, 50.0, angel.hp
-        _pick(c, "Command")
+        c._open_command()
         _pick(c, "Stand Down")
         self.assertEqual(c.phase, Phase.RESOLVE)
         self.assertEqual(angel.stamina, 20 + ctl.STAND_DOWN_STA)
@@ -223,14 +229,14 @@ class CommandTests(unittest.TestCase):
     def test_control_view_is_none_outside_the_command_menus(self):
         _st, c, _a = _angel()
         self.assertIsNone(c.control_view())
-        _pick(c, "Command")
+        c._open_command()
         self.assertIsNotNone(c.control_view())
         c.handle_key("escape")
         self.assertIsNone(c.control_view())
 
     def test_escape_walks_back_one_level_at_a_time(self):
         _st, c, _a = _angel()
-        _pick(c, "Command")
+        c._open_command()
         _pick(c, "Bind")
         self.assertEqual(c.menu_mode, "bind")
         c.handle_key("escape")

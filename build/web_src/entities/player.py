@@ -2833,8 +2833,8 @@ class FallenAngel(Player):
                 "reading": f"{d.charge}% ({core_stage_txt})",
                 "state": core_state,
                 "icon": "core",
-                "effect": f"Permanent torso reactor ({d.charge}/500%). Unstabilized at 100% stays CRITICAL and surges exponentially (200%->400%->500%) next turn.",
-                "reduce": "Command -> Devices -> Vent / Throttle Core / Stabilize Circlet",
+                "effect": f"Permanent reactor ({d.charge}/500%). Unstabilized at 100% stays CRITICAL and surges toward 500%.",
+                "reduce": "Skill -> Vent Core / Throttle Core / Fix Circlet",
             },
             {
                 "key": "tails",
@@ -2843,8 +2843,8 @@ class FallenAngel(Player):
                 "reading": f"x{d.tail_stacks} ({dev.tail_label(d.tail_mass, d.tail_form)})",
                 "state": tail_state,
                 "icon": "tails",
-                "effect": f"Permanent back seal (x{d.tail_stacks}/999, form {d.tail_form}). Unpulled climbs 1x->999x, then mutates SPIKED (-HP/Suppressed) -> CRYSTALLINE (heavy rupture + debuffs).",
-                "reduce": "Command -> Devices -> Pull Tails (Timing QTE)",
+                "effect": f"Permanent back seal ({d.tail_stacks}x, form {d.tail_form}). Escalates 1x->999x -> SPIKED -> CRYSTALLINE.",
+                "reduce": "Skill -> Pull Tails (Timing QTE)",
             },
             {
                 "key": "circlet",
@@ -2853,8 +2853,8 @@ class FallenAngel(Player):
                 "reading": f"HALO {stab}%" + (f" [{ov.upper()}]" if ov else ""),
                 "state": circ_state,
                 "icon": "circlet",
-                "effect": f"Permanent crown inhibitor ({stab}% stability). Low stability lets enemies hijack inputs (Invert/Suppress).",
-                "reduce": "Command -> Devices -> Stabilize Circlet (Rune QTE)",
+                "effect": f"Permanent halo crown ({stab}% stability). Low stability lets enemies hijack inputs.",
+                "reduce": "Skill -> Fix Circlet (Rune QTE)",
             },
             {
                 "key": "harness",
@@ -2863,8 +2863,8 @@ class FallenAngel(Player):
                 "reading": f"CAL {cal_done}/3",
                 "state": har_state,
                 "icon": "harness",
-                "effect": f"Permanent torso harness & compression belt ({list(v.calibration)}). Steadies stamina & resists Choir compression.",
-                "reduce": "Command -> Devices -> Calibrate Belt (Lock QTE)",
+                "effect": f"Permanent torso harness & belt ({list(v.calibration)}). Calibration steadies STA resistance.",
+                "reduce": "Skill -> Calibrate Belt (Lock QTE)",
             },
             {
                 "key": "lattice",
@@ -2873,8 +2873,8 @@ class FallenAngel(Player):
                 "reading": f"INT {interf}% ({(devs.get('lattice') or {}).get('progress', 0)}/3)",
                 "state": lat_state,
                 "icon": "lattice",
-                "effect": f"Permanent containment grid ({interf}% interference). Feeds Disruptor Core heat until nodes are attuned.",
-                "reduce": "Command -> Devices -> Attune Lattice & Harness (QTE)",
+                "effect": f"Permanent containment grid ({interf}% interference). Feeds Core heat until attuned.",
+                "reduce": "Skill -> Attune Lattice (QTE)",
             },
             {
                 "key": "plates",
@@ -2883,8 +2883,8 @@ class FallenAngel(Player):
                 "reading": f"F{feather}/5 BAL {v.plate_balance:+.0f}",
                 "state": plt_state,
                 "icon": "plates",
-                "effect": f"Permanent floor plates + tether (tension {tether_tens:.0f}%) + Angel plumage overgrowth (F{feather}/5).",
-                "reduce": "Command -> Devices -> Shed Feathers & Balance (QTE)",
+                "effect": f"Permanent floor plates + tether (tension {tether_tens:.0f}%) + plumage (F{feather}/5).",
+                "reduce": "Skill -> Shed Feathers (Timing QTE)",
             },
         ]
 

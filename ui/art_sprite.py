@@ -73,29 +73,37 @@ def anchors_for(key: str) -> dict[str, Any]:
     return ANCHORS.get(key, GENERIC_ANCHORS)
 
 
-def hit_fractions(key: str) -> dict[str, list[tuple[float, float, float, float]]]:
-    """Hover rectangles (x0, y0, x1, y1 as fractions of the standee box) for every restraint kind, per class."""
-    a = anchors_for(key)
+def hit_fractions(key: str, anc: Optional[dict[str, Any]] = None) -> dict[str, list[tuple[float, float, float, float]]]:
+    """Hover rectangles (x0, y0, x1, y1 as fractions of the standee box) aligned to ``anc`` (or class default)."""
+    a = anc if anc is not None else anchors_for(key)
     mx, my = a["mouth"]
     (e1x, e1y), (e2x, e2y) = a["eyes"]
     wl, wr = a["wrist_l"], a["wrist_r"]
     f1, f2 = a["feet"]
     nx, ny = a.get("neck", (0.50, 0.25))
+    tx, ty = a.get("torso", (0.50, 0.34))
     wx, wy = a.get("waist", (0.50, 0.44))
+    hx, hy = a.get("halo", (0.50, 0.045))
+    sl = a.get("shoulder_l", (0.31, 0.24))
+    sr = a.get("shoulder_r", (0.69, 0.24))
+    fcx = (f1[0] + f2[0]) * 0.5
+    fcy = (f1[1] + f2[1]) * 0.5 - 0.025
     hf: dict[str, list[tuple[float, float, float, float]]] = {
-        "gothic_chains": [(0.20, 0.52, 0.64, 0.96)],                     # the chain hanging to the floor
-        "crown_of_thorns": [(0.22, 0.00, 0.78, 0.17)],
-        "sacred_rune_bindings": [(wl[0] - 0.075, wl[1] - 0.045, wl[0] + 0.075, wl[1] + 0.045),
-                                 (wr[0] - 0.075, wr[1] - 0.045, wr[0] + 0.075, wr[1] + 0.045)],
-        "shadow_thorn_vines": [(0.06, 0.08, 0.34, 0.30), (0.66, 0.08, 0.94, 0.30)],
-        "iron_gag": [(mx - 0.075, my - 0.022, mx + 0.075, my + 0.030)],
-        "blindfold": [(min(e1x, e2x) - 0.05, min(e1y, e2y) - 0.030, max(e1x, e2x) + 0.05, max(e1y, e2y) + 0.025)],
-        "spiked_sabatons": [(min(f1[0], f2[0]) - 0.09, min(f1[1], f2[1]) - 0.05, max(f1[0], f2[0]) + 0.09, min(1.0, max(f1[1], f2[1]) + 0.065))],
-        "obedience_collar": [(max(0.0, nx - 0.11), max(0.0, ny - 0.028), min(1.0, nx + 0.11), min(1.0, ny + 0.036))],
-        "wing_bar": [(0.16, 0.23, 0.38, 0.34), (0.62, 0.23, 0.84, 0.34)],
-        "cords": [(max(0.0, wx - 0.15), max(0.0, wy - 0.045), min(1.0, wx + 0.15), min(1.0, wy + 0.045))],
-        "magic_bind": [(0.34, 0.26, 0.68, 0.42)],
-        "spotlight_bind": [(0.18, 0.86, 0.82, 0.99)],
+        "gothic_chains": [(0.19, 0.53, 0.81, 0.71)],
+        "crown_of_thorns": [(max(0.0, hx - 0.17), max(0.0, hy - 0.025), min(1.0, hx + 0.17), min(1.0, hy + 0.095))],
+        "sacred_rune_bindings": [(max(0.0, wl[0] - 0.085), max(0.0, wl[1] - 0.045), min(1.0, wl[0] + 0.085), min(1.0, wl[1] + 0.045)),
+                                 (max(0.0, wr[0] - 0.085), max(0.0, wr[1] - 0.045), min(1.0, wr[0] + 0.085), min(1.0, wr[1] + 0.045))],
+        "shadow_thorn_vines": [(max(0.0, sl[0] - 0.22), max(0.0, sl[1] - 0.10), min(1.0, sl[0] + 0.10), min(1.0, sl[1] + 0.16)),
+                               (max(0.0, sr[0] - 0.10), max(0.0, sr[1] - 0.10), min(1.0, sr[0] + 0.22), min(1.0, sr[1] + 0.16))],
+        "iron_gag": [(max(0.0, mx - 0.085), max(0.0, my - 0.020), min(1.0, mx + 0.085), min(1.0, my + 0.028))],
+        "blindfold": [(max(0.0, min(e1x, e2x) - 0.06), max(0.0, min(e1y, e2y) - 0.024),
+                       min(1.0, max(e1x, e2x) + 0.06), min(1.0, max(e1y, e2y) + 0.020))],
+        "spiked_sabatons": [(max(0.0, fcx - 0.17), max(0.0, fcy - 0.085), min(1.0, fcx + 0.17), min(1.0, fcy + 0.085))],
+        "obedience_collar": [(max(0.0, nx - 0.10), max(0.0, ny - 0.035), min(1.0, nx + 0.10), min(1.0, ny + 0.038))],
+        "wing_bar": [(max(0.0, tx - 0.21), max(0.0, ty - 0.11), min(1.0, tx + 0.21), min(1.0, ty + 0.05))],
+        "cords": [(max(0.0, wx - 0.16), max(0.0, wy - 0.045), min(1.0, wx + 0.16), min(1.0, wy + 0.045))],
+        "magic_bind": [(max(0.0, tx - 0.15), max(0.0, ty - 0.07), min(1.0, tx + 0.15), min(1.0, ty + 0.07))],
+        "spotlight_bind": [(0.12, 0.85, 0.88, 0.99)],
     }
     return hf
 
@@ -687,9 +695,9 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
             _blit_fit(layer, seal, tx, ty, W * 0.30, H * 0.14, shake, t)
         elif kv == "spotlight_bind":
             _floor_seal(layer, ox, feet_y - 3, W * 0.56, ratio, t)
-    # hits: offsets from the feet point, in px (caller divides by ch.scale)
+    # hits: offsets from the feet point, in px (aligned to active pose anchors `anc`)
     hits: list[tuple[str, tuple[float, float, float, float]]] = []
-    for kv, rects in hit_fractions(key).items():
+    for kv, rects in hit_fractions(key, anc).items():
         for (x0, y0, x1, y1) in rects:
             hits.append((kv, ((x0 - 0.5) * W, y0 * H - H - lift_px, (x1 - x0) * W, (y1 - y0) * H)))
     lights = [(0.0, -H * 0.55 - lift_px, H * 0.55, aura, 2)]

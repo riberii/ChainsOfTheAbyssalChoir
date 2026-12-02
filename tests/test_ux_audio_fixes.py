@@ -138,6 +138,36 @@ class ProceduralAudioTests(unittest.TestCase):
                 wrap_step = float(np.max(np.abs(x[0] - x[-1])))
                 self.assertLessEqual(wrap_step, step_cap, "loop seam must be no larger than an ordinary sample step")
 
+    def test_pure_python_wasm_audio_initializes_without_numpy(self) -> None:
+        """WebAssembly bundle drops NumPy wheel; AudioSystem must still synthesize SFX and BGM."""
+        from unittest import mock
+        import os
+        import pygame
+        import systems.audio_system as audio_mod
+
+        os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+        with mock.patch.object(audio_mod, "np", None):
+            sys_audio = AudioSystem(async_bgm=False)
+            ok = sys_audio.initialize()
+            if pygame.mixer.get_init() is not None:
+                self.assertTrue(ok)
+                self.assertTrue(sys_audio.enabled)
+                for key in ("ui_confirm", "impact", "angel_hurt", "angel_bind", "victory"):
+                    self.assertIn(key, sys_audio._sfx_bank)
+                sys_audio.precache_bgm()
+                self.assertTrue(all(lvl in sys_audio._bgm_cache for lvl in (1, 2, 3)))
+                sys_audio.play_sfx("angel_hurt", 0.5)
+                sys_audio.play_bgm(1)
+                sys_audio.stop_bgm()
+                sys_audio.shutdown()
+            else:
+                pcm_hit = audio_mod._pure_sfx_samples("hit", 22050, 7)
+                pcm_angel = audio_mod._pure_sfx_samples("angel_hurt", 22050, 7)
+                bgm_1 = audio_mod._pure_bgm_pcm(1, 22050)
+                self.assertGreater(len(pcm_hit), 100)
+                self.assertGreater(len(pcm_angel), 100)
+                self.assertGreater(len(bgm_1), 1000)
+
 
 if __name__ == "__main__":
     unittest.main()

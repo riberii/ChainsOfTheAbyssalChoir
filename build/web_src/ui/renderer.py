@@ -2615,8 +2615,9 @@ class Renderer:
                 self._draw_companion(surface, ch, t)
             boxes: dict[RestraintKind, list[pygame.Rect]] = {}
             for kind, (hx, hy, hw, hh) in spr.hits:
-                if spr.art:   # illustrated standee: hit boxes are already in screen px relative to the feet point
-                    rect = pygame.Rect(int(ch.x + hx + dx), int(ch.y + hy + dy), max(1, int(hw)), max(1, int(hh)))
+                if spr.art:   # illustrated standee: hit boxes track float bob & lift in screen px
+                    bob = math.sin(self.time * 1.7 + ch.phase) * 2.6 + (math.sin(self.time * 0.9 + ch.phase) * 3.0 if spr.lift else 0.0)
+                    rect = pygame.Rect(int(ch.x + hx + dx), int(ch.y + hy - bob + dy), max(1, int(hw)), max(1, int(hh)))
                 else:
                     rect = pygame.Rect(int(ch.x + hx * ch.scale), int(ch.y + hy * ch.scale),
                                        max(1, int(hw * ch.scale)), max(1, int(hh * ch.scale)))
@@ -2913,7 +2914,7 @@ class Renderer:
         pygame.draw.line(box, (*accent, 110), (pad, y), (width - pad, y))
         y += 8
         if getattr(r, "party_bound", False):
-            note = f_key.render("Party-Bound (Command -> Bind)", True, (150, 212, 240))
+            note = f_key.render("Party-Bound", True, (150, 212, 240))
             box.blit(note, ((width - note.get_width()) // 2, y))
         else:
             p1 = f_key.render("Press ", True, (176, 166, 204))

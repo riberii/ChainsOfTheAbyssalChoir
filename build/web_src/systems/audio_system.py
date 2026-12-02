@@ -40,6 +40,7 @@ Safety:
 
 from __future__ import annotations
 
+import array
 import logging
 import math
 from pathlib import Path
@@ -1282,8 +1283,108 @@ VOICE_FILE_SFX: Dict[str, tuple[str, ...]] = {
 }
 
 
+def _pure_synth_pcm(sr: int, channels: int, dur: float, f0: float, f1: float,
+                    *, amp: float = 0.48, noise: float = 0.0, decay: float = 0.16,
+                    harm: float = 0.35, rng=None) -> bytes:
+    """Fast pure-Python signed 16-bit PCM synthesizer (used in WASM/web builds without numpy)."""
+    n = max(64, int(dur * sr))
+    buf = array.array("h", [0] * (n * max(1, channels)))
+    phase = 0.0
+    r = rng if rng is not None else random.Random(int(f0 * 13 + dur * 1000))
+    tau = max(0.015, decay)
+    att_n = max(1, int(0.01 * sr))
+    rel_n = max(1, int(0.025 * sr))
+    for i in range(n):
+        t = i / sr
+        prog = i / max(1, n - 1)
+        freq = f0 + (f1 - f0) * prog
+        phase += TWO_PI * freq / sr
+        tone = math.sin(phase) + harm * math.sin(2.0 * phase)
+        if noise > 0.0:
+            tone = tone * (1.0 - noise) + (r.random() * 2.0 - 1.0) * noise
+        env = min(1.0, i / att_n) * math.exp(-t / tau)
+        if i >= n - rel_n:
+            env *= max(0.0, (n - 1 - i) / rel_n)
+        s = max(-32767, min(32767, int(tone * env * amp * 32767)))
+        if channels == 2:
+            buf[i * 2] = s
+            buf[i * 2 + 1] = s
+        else:
+            buf[i] = s
+    return buf.tobytes()
+
+
+def _pure_sfx_samples(name: str, sr: int, channels: int, seed: int) -> bytes:
+    r = random.Random(seed)
+    specs = {
+        "ui_move": (0.06, 620.0, 680.0, 0.32, 0.0, 0.025, 0.15),
+        "ui_confirm": (0.14, 680.0, 920.0, 0.42, 0.0, 0.06, 0.35),
+        "echo_add": (0.12, 880.0, 1280.0, 0.34, 0.0, 0.05, 0.25),
+        "counterpoint": (0.28, 660.0, 990.0, 0.42, 0.0, 0.12, 0.45),
+        "canticle": (0.55, 220.0, 440.0, 0.45, 0.05, 0.32, 0.55),
+        "qte_start": (0.20, 420.0, 790.0, 0.45, 0.0, 0.10, 0.25),
+        "qte_success": (0.28, 540.0, 1080.0, 0.48, 0.0, 0.14, 0.35),
+        "seal_success": (0.30, 580.0, 1120.0, 0.48, 0.0, 0.15, 0.35),
+        "qte_fail": (0.26, 300.0, 140.0, 0.46, 0.18, 0.12, 0.45),
+        "qte_failure": (0.26, 300.0, 140.0, 0.46, 0.18, 0.12, 0.45),
+        "slash": (0.18, 520.0, 180.0, 0.44, 0.65, 0.06, 0.20),
+        "enemy_swing": (0.20, 420.0, 150.0, 0.44, 0.55, 0.07, 0.25),
+        "magic_bolt": (0.24, 340.0, 860.0, 0.44, 0.12, 0.10, 0.40),
+        "resonance_pulse": (0.26, 360.0, 720.0, 0.44, 0.05, 0.12, 0.40),
+        "chain_clank": (0.22, 1180.0, 790.0, 0.46, 0.25, 0.08, 0.65),
+        "chain_tighten": (0.24, 960.0, 620.0, 0.46, 0.22, 0.09, 0.60),
+        "thorn_snap": (0.18, 840.0, 260.0, 0.45, 0.72, 0.05, 0.25),
+        "struggle_burst": (0.26, 260.0, 920.0, 0.50, 0.35, 0.10, 0.45),
+        "impact": (0.16, 190.0, 65.0, 0.55, 0.42, 0.06, 0.35),
+        "critical": (0.26, 280.0, 90.0, 0.60, 0.38, 0.10, 0.50),
+        "heal": (0.30, 520.0, 780.0, 0.42, 0.0, 0.15, 0.30),
+        "ward": (0.22, 320.0, 480.0, 0.44, 0.0, 0.10, 0.35),
+        "shadow_step": (0.16, 460.0, 220.0, 0.38, 0.60, 0.05, 0.15),
+        "enemy_telegraph": (0.22, 480.0, 360.0, 0.40, 0.10, 0.10, 0.35),
+        "death": (0.55, 240.0, 82.0, 0.50, 0.25, 0.26, 0.45),
+        "victory": (0.55, 440.0, 880.0, 0.48, 0.0, 0.28, 0.40),
+        "defeat": (0.65, 340.0, 150.0, 0.45, 0.05, 0.32, 0.35),
+        "angel_hurt": (0.28, 560.0, 340.0, 0.48, 0.16, 0.11, 0.55),
+        "angel_bind": (0.30, 500.0, 380.0, 0.46, 0.22, 0.12, 0.50),
+        "angel_shock": (0.32, 680.0, 460.0, 0.52, 0.28, 0.12, 0.60),
+        "angel_struggle": (0.28, 450.0, 620.0, 0.48, 0.12, 0.13, 0.55),
+    }
+    dur, f0, f1, amp, noise, decay, harm = specs.get(name, (0.18, 440.0, 330.0, 0.42, 0.1, 0.08, 0.3))
+    jitter = r.uniform(0.96, 1.04)
+    return _pure_synth_pcm(sr, channels, dur, f0 * jitter, f1 * jitter, amp=amp, noise=noise, decay=decay, harm=harm, rng=r)
+
+
+def _pure_bgm_pcm(level: int, sr: int, channels: int) -> bytes:
+    """Seamless 4.0s looping pure-Python ambient chord pad for WASM builds without numpy."""
+    dur = 4.0
+    n = max(1024, int(dur * sr))
+    buf = array.array("h", [0] * (n * max(1, channels)))
+    chords = {
+        1: (110.0, 165.0, 220.0, 261.6),   # A minor dark cavern drone
+        2: (146.8, 220.0, 293.7, 349.2),   # D minor cathedral organ
+        3: (164.8, 246.9, 329.6, 392.0),   # E minor intense combat pulse
+    }
+    freqs = chords.get(level, chords[1])
+    k = [max(1, round(f * dur)) / dur for f in freqs]  # integer cycles in 4s => seamless loop
+    pulse_hz = 2.0 if level >= 3 else 0.5
+    for i in range(n):
+        t = i / sr
+        lfo = 0.72 + 0.28 * math.sin(TWO_PI * pulse_hz * t)
+        val = (math.sin(TWO_PI * k[0] * t) * 0.40
+               + math.sin(TWO_PI * k[1] * t) * 0.26
+               + math.sin(TWO_PI * k[2] * t) * 0.20 * lfo
+               + math.sin(TWO_PI * k[3] * t) * 0.14 * lfo)
+        s = max(-32767, min(32767, int(val * 0.34 * 32767)))
+        if channels == 2:
+            buf[i * 2] = s
+            buf[i * 2 + 1] = s
+        else:
+            buf[i] = s
+    return buf.tobytes()
+
+
 def load_wav_stereo(path, target_rate: int):
-    """Read a 16-bit PCM WAV (mono or stereo) into a float32 (n, 2) array at ``target_rate``. Raises on bad files."""
+    """Read a 16-bit PCM WAV (mono or stereo). Returns float32 (n, 2) if numpy exists, else raw bytes."""
     buf = Path(path).read_bytes()
     if len(buf) < 44 or buf[:4] != b"RIFF" or buf[8:12] != b"WAVE":
         raise ValueError(f"unsupported WAV format: {path}")
@@ -1306,6 +1407,16 @@ def load_wav_stereo(path, target_rate: int):
     n = len(raw) // max(1, ch * width) if (ch and width) else 0
     if not fmt_ok or width != 2 or ch not in (1, 2) or n <= 0:
         raise ValueError(f"unsupported WAV format: {path}")
+    if np is None:
+        arr = array.array("h")
+        arr.frombytes(raw[:n * ch * width])
+        if ch == 1:
+            st = array.array("h", [0] * (len(arr) * 2))
+            for idx, v in enumerate(arr):
+                st[idx * 2] = v
+                st[idx * 2 + 1] = v
+            arr = st
+        return arr.tobytes()
     data = np.frombuffer(raw[:n * ch * width], dtype="<i2").astype(np.float32) / 32768.0
     data = data.reshape(-1, ch)
     if ch == 1:
@@ -1386,11 +1497,11 @@ class AudioSystem:
             return 1.0
 
     def initialize(self) -> bool:
-        """Open the mixer and pre-render the sound effects.  Safe to call repeatedly."""
+        """Open the mixer and pre-render the sound effects (supports both numpy and pure-Python WASM)."""
         if self.enabled:
             return True
-        if pygame is None or np is None:
-            LOGGER.warning("Audio disabled: %s is not available.", "pygame" if pygame is None else "numpy")
+        if pygame is None:
+            LOGGER.warning("Audio disabled: pygame is not available.")
             return False
         try:
             if not pygame.mixer.get_init():
@@ -1417,6 +1528,10 @@ class AudioSystem:
     def _open_mixer() -> None:
         """Try a few mixer configurations before giving up."""
         attempts = (
+            (22050, -16, 2, 1024),
+            (44100, -16, 2, 1024),
+            (22050, -16, 1, 2048),
+        ) if sys.platform == "emscripten" else (
             (44100, -16, 2, 512),
             (44100, -16, 2, 1024),
             (22050, -16, 2, 1024),
@@ -1433,19 +1548,24 @@ class AudioSystem:
         raise RuntimeError(str(last_error) if last_error else "mixer initialisation failed")
 
     def _to_sound(self, stereo):
-        """Convert a float (n, 2) array into a pygame Sound matching the mixer format."""
+        """Convert a numpy float (n, 2) array OR raw PCM bytes into a pygame Sound."""
+        if isinstance(stereo, (bytes, bytearray)):
+            return pygame.mixer.Sound(buffer=bytes(stereo))
         packed = _pack_samples(stereo, self.channels, self.mixer_format)
         return pygame.mixer.Sound(buffer=packed.tobytes())
 
     def _build_sfx_bank(self) -> None:
-        """Synthesise every sound effect (a few randomised variants each)."""
+        """Synthesise every sound effect (numpy full synthesis when available, pure-Python PCM otherwise)."""
         bank: Dict[str, list] = {}
         for name, synth in _SFX_SYNTHS.items():
             sounds = []
             for variant in range(self.SFX_VARIANTS):
                 try:
                     seed = 7919 * (variant + 1) + sum(ord(c) for c in name)
-                    data = synth(self.sample_rate, np.random.default_rng(seed))
+                    if np is not None:
+                        data = synth(self.sample_rate, np.random.default_rng(seed))
+                    else:
+                        data = _pure_sfx_samples(name, self.sample_rate, self.channels, seed)
                     sounds.append(self._to_sound(data))
                 except Exception as exc:
                     LOGGER.warning("Could not synthesise sfx '%s' (variant %d): %s", name, variant, exc)
@@ -1453,7 +1573,10 @@ class AudioSystem:
                 bank[name] = sounds
         for name, fname in FILE_SFX.items():
             try:
-                bank[name] = [self._to_sound(load_wav_stereo(R2_AUDIO_DIR / fname, self.sample_rate))]
+                if np is not None:
+                    bank[name] = [self._to_sound(load_wav_stereo(R2_AUDIO_DIR / fname, self.sample_rate))]
+                else:
+                    bank.setdefault(name, [self._to_sound(_pure_sfx_samples(name, self.sample_rate, self.channels, 4242))])
             except Exception as exc:  # noqa: BLE001 - optional file audio must never break startup
                 LOGGER.info("Optional sfx file %s unavailable: %s", fname, exc)
         for vname, candidates in VOICE_FILE_SFX.items():
@@ -1554,7 +1677,10 @@ class AudioSystem:
             with self._lock:
                 sound = self._bgm_cache.get(level)
             if sound is None:
-                data = _BGM_RENDERERS[level](self.sample_rate)
+                if np is not None:
+                    data = _BGM_RENDERERS[level](self.sample_rate)
+                else:
+                    data = _pure_bgm_pcm(level, self.sample_rate, self.channels)
                 sound = self._to_sound(data)
                 with self._lock:
                     self._bgm_cache[level] = sound
@@ -1590,11 +1716,16 @@ class AudioSystem:
             LOGGER.warning("Could not start BGM: %s", exc)
 
     def precache_bgm(self, levels: Sequence[int] = (1, 2, 3)) -> bool:
-        """Render BGM loops in the background (e.g. during a loading screen) without playing them."""
+        """Render BGM loops in the background (or synchronously on single-threaded web) without playing them."""
         if not self.enabled:
             return False
         try:
             wanted = [self._normalise_level(lv) for lv in levels]
+            if not self.async_bgm:
+                for lv in wanted:
+                    if lv not in self._bgm_cache:
+                        self._render_and_play(lv, False, 0)
+                return True
 
             def worker() -> None:
                 for lv in wanted:

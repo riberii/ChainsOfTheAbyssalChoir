@@ -179,7 +179,8 @@ class CombatSystem:
         self.trials = TrialLibrary()                      # R2 anti-repetition picker (seeded through self.rng)
         self.trial_id: Optional[str] = None
         self.trial_result: Optional[dict[str, Any]] = None   # outcome of the last restraint trial, read by FallenAngel.use
-        self._skill_offers: dict[tuple[int, int], list[tuple[str, float]]] = {}
+        self._skill_offers: dict[tuple[int, int], list[Any]] = {}
+        self._skill_prev_keys: dict[tuple[int, int], set[str]] = {}
         self._skill_rerolled: set[tuple[int, int]] = set()
         self._override_announced: set[tuple[int, int]] = set()
         self._remote_ctrl_round: int = 0
@@ -1042,7 +1043,7 @@ class CombatSystem:
         return attack, [a for a in abilities if a is not attack]
 
     def _open_menu(self) -> None:
-        """Root menu, JRPG style: Attack / Skill / Item (+ Command for the Fallen Angel). Cards live in Skill and the tray."""
+        """Root menu, JRPG style: Attack / Skill / Item. Angel tactics & device actions are unified inside Skill Cards."""
         hero = self.active
         if not isinstance(hero, Player) or not hero.alive:
             self.phase, self.timer = Phase.RESOLVE, 0.0
@@ -1055,22 +1056,16 @@ class CombatSystem:
         attack, skills = self._split_abilities(hero)
         self.menu = []
         if attack is not None:
-            self.menu.append(MenuEntry("Attack", attack.cost, attack.enabled, f"{attack.label}. {attack.hint}".strip(), ability=attack))
+            self.menu.append(MenuEntry("Attack", attack.cost, attack.enabled, f"{attack.label}: {attack.hint}".strip(), ability=attack))
         cb = self._battle_for(hero)
         cards_ok = False
         if cb is not None:
             cb.ensure_playable(lambda ref: self._card_playable(hero, ref))
             cards_ok = any(self._card_playable(hero, ref) for ref in cb.hand)
-        base_sk = [a for a in skills if not (isinstance(hero, FallenAngel) and not hero.dev.pinned and a.key == "pull")]
-        n_skill = min(7, len(base_sk) + max(1, min(3, 7 - len(base_sk))))
-        self.menu.append(MenuEntry("Skill", f"{n_skill} gamble", any(a.enabled for a in skills) or cards_ok,
-                                   "Class skills & weighted 5-7 card gamble from your library.", kind="skills"))
+        self.menu.append(MenuEntry("Skill", "4 cards", any(a.enabled for a in skills) or cards_ok or isinstance(hero, FallenAngel),
+                                   "Open 4 Skill Cards (Attacks, Defense & Angel Gear).", kind="skills"))
         has_items = bool(self.state.inventory.usable(self.state.players))
         self.menu.append(MenuEntry("Item", "party bag", has_items, "Use a shared party item.", kind="items"))
-        if isinstance(hero, FallenAngel):
-            self.menu.append(MenuEntry("Command", "bind  trap  grid", True,
-                                       "Keep her in check: bind, trap, step or order.",
-                                       kind="command"))
         if not any(m.enabled for m in self.menu):
             self.alert(f"{hero.name} has no usable action and loses the turn.", Pal.ORANGE)
             self.phase, self.timer = Phase.RESOLVE, RESOLVE_DELAY
@@ -1091,39 +1086,170 @@ class CombatSystem:
         entries.append(MenuEntry("Items", "party bag", bool(self.state.inventory.usable(self.state.players)), "Use a shared party item.", kind="items"))
         return entries
 
-    def _skill_gamble_cards(self, hero: Player, slots: int) -> list[tuple[str, float, int]]:
-        """Return ``slots`` RNG gamble cards for ``Skill``: ``(ref, chance_pct, hand_index_or_-1)``."""
-        key = (hero.uid, self.round_no)
+    @staticmethod
+    def _clean_card_desc(text: str) -> str:
+        """Return a crisp, straight 1-line effect summary without lore parentheses or % odds clutter."""
+        s = str(text or "").strip()
+        while "(" in s and ")" in s:
+            i0, i1 = s.find("("), s.find(")")
+            if i1 > i0:
+                inner = s[i0 + 1:i1]
+                # keep short numeric modifiers like (+25% ATK), drop verbose flavor sentences
+                if len(inner) > 18 or "her " in inner.lower() or "chain" in inner.lower():
+                    s = (s[:i0].rstrip() + " " + s[i1 + 1:].lstrip()).strip()
+                    continue
+            break
+        s = s.replace("damage", "DMG").replace("Stamina", "STA").replace("Lucidity", "LUC")
+        s = " ".join(s.split())
+        if len(s) > 78:
+            s = s[:75].rstrip() + "..."
+        return s
+
+    @staticmethod
+    def _is_attack_card(card: Card) -> bool:
+        if card.ctype in ("attack", "spell", "payoff", "setup"):
+            return True
+        return any(op.get("op") in ("damage", "summon", "detonate") for op in card.ops)
+
+    def _build_skill_pools(self, hero: Player) -> tuple[list[tuple[str, MenuEntry]], list[tuple[str, MenuEntry]]]:
+        """Build crisp Attack and Non-Attack (Defense / Utility / Angel Gear) Skill Card pools."""
+        _attack, skills = self._split_abilities(hero)
         cb = self._battle_for(hero)
+        relics = cb.relics if cb is not None else ()
         deck = list(getattr(hero, "deck", ()) or ()) or starter_deck(hero.pclass.name)
-        if key not in self._skill_offers:
-            lib = {r["key"]: float(r["chance_pct"]) for r in library_with_chances(hero.pclass.name, self.state.stage, deck)}
-            chosen: list[tuple[str, float]] = []
-            seen_refs: set[str] = set()
-            if cb is not None and cb.hand:
-                pool_hand = list(cb.hand)
-                self.rng.shuffle(pool_hand)
-                for ref in pool_hand:
-                    if len(chosen) >= slots:
-                        break
-                    if ref not in seen_refs:
-                        chosen.append((ref, lib.get(ref.rstrip("+"), 12.0)))
-                        seen_refs.add(ref)
-            need = max(0, slots - len(chosen))
-            if need > 0:
-                for ref, pct in roll_skill_gamble(self.rng, hero.pclass.name, need + 2, self.state.stage, deck):
-                    if len(chosen) >= slots:
-                        break
-                    if ref not in seen_refs:
-                        chosen.append((ref, pct))
-                        seen_refs.add(ref)
-            self._skill_offers[key] = chosen[:slots]
-        out: list[tuple[str, float, int]] = []
+        is_angel = isinstance(hero, FallenAngel)
+        suppressed = is_angel and getattr(hero.v51, "override_active", None) == "suppress"
+
+        atk_pool: list[tuple[str, MenuEntry]] = []
+        non_atk_pool: list[tuple[str, MenuEntry]] = []
+
+        # 1. Offensive & Defense/Break abilities
+        for a in skills:
+            if is_angel and a.key == "pull":
+                continue  # handled nicely in Angel Gear cards below
+            en = (False if (suppressed and a.key == "halo") else a.enabled)
+            clean_name = {"break": "Break Seal", "halo": "Halo Burst", "pierce": "Pierce Palm",
+                          "writhe": "Writhe", "dash": "Aerial Dash"}.get(a.key, a.label)
+            hint = ("Sealed by Halo Override." if (suppressed and a.key == "halo")
+                    else self._clean_card_desc(a.hint or a.label))
+            if a.target in (Target.ENEMY, Target.ALL_ENEMIES):
+                atk_pool.append((f"ab:{a.key}", MenuEntry(clean_name, a.cost or "Free", en, hint, ability=a, payload="ATK")))
+            else:
+                tag = "GEAR" if a.key == "break" else "DEF"
+                non_atk_pool.append((f"ab:{a.key}", MenuEntry(clean_name, a.cost or "Free", en, hint, ability=a, payload=tag)))
+
+        # 2. Library + hand cards classified into Attack vs Non-Attack
         hand = cb.hand if cb is not None else []
-        for ref, pct in self._skill_offers[key]:
+        candidates: list[str] = []
+        seen_c: set[str] = set()
+        for ref in list(hand) + [r["key"] for r in library_with_chances(hero.pclass.name, self.state.stage, deck)]:
+            if ref not in seen_c:
+                candidates.append(ref)
+                seen_c.add(ref)
+        for ref in candidates:
+            card, up = parse_ref(ref)
             h_idx = hand.index(ref) if ref in hand else -1
-            out.append((ref, pct, h_idx))
-        return out
+            playable = can_pay(hero, card, up, relics)
+            desc = self._clean_card_desc(card_text(card, up))
+            entry = MenuEntry(
+                f"{card.name}{'+' if up else ''}",
+                cost_label(card, up, relics) or "Free",
+                playable,
+                desc,
+                kind="card",
+                card=ref,
+                card_index=h_idx,
+                payload="gamble" if h_idx < 0 else "",
+            )
+            if self._is_attack_card(card):
+                atk_pool.append((f"card:{ref}", entry))
+            else:
+                non_atk_pool.append((f"card:{ref}", entry))
+
+        # 3. Unified Angel Gear / Control cards (merged from the old Command menu)
+        if is_angel:
+            v51 = hero.v51
+            cal_done = sum(1 for x in v51.calibration if x >= 3)
+            pull_ab = next((a for a in hero.abilities() if a.key == "pull"), None)
+            pull_ok = bool(pull_ab and pull_ab.enabled)
+            gear_cards: list[tuple[str, MenuEntry]] = [
+                ("gear:pull", MenuEntry(
+                    "Pull Tails", f"{dev.PULL_STA} STA", pull_ok,
+                    f"Halve Halo-Tails (now {hero.dev.tail_stacks}x {hero.dev.tail_form.title()}). Timing QTE.",
+                    ability=pull_ab,
+                )),
+                ("gear:vent", MenuEntry(
+                    "Vent Core", f"{dev.VENT_MP} MP", hero.can_vent(),
+                    f"Bleed -{dev.CORE_VENT}% Core charge (now {hero.dev.charge}%). 1/turn.",
+                    kind="ventcore",
+                )),
+                ("gear:circlet", MenuEntry(
+                    "Fix Circlet", "4 STA", hero.stamina >= 4,
+                    f"Steady Circlet (+20% Halo, now {v51.halo_stability}%). Clears override.",
+                    kind="device_qte", payload="circlet",
+                )),
+                ("gear:lattice", MenuEntry(
+                    "Attune Cage", "4 STA", hero.stamina >= 4,
+                    f"Align Lattice & Harness (-25% interference, now {v51.core_interference}%).",
+                    kind="device_qte", payload="lattice",
+                )),
+                ("gear:shed", MenuEntry(
+                    "Shed Plumes", "4 STA", hero.stamina >= 4,
+                    f"Prune feathers (F{v51.feather_stage}/5) & center Floor Plates.",
+                    kind="device_qte", payload="shed",
+                )),
+                ("gear:belt", MenuEntry(
+                    "Tune Belt", "4 STA", hero.stamina >= 4 and not v51.challenges["belt"].complete,
+                    f"Calibrate Belt modules ({cal_done}/3 tuned).",
+                    kind="device_qte", payload="belt",
+                )),
+                ("gear:throttle", MenuEntry(
+                    "Throttle Core", "Free", True,
+                    f"Toggle 1/2 Core gain ({'ON' if hero.dev.throttled else 'OFF'}). -3 STA/turn.",
+                    kind="throttle",
+                )),
+                ("gear:standdown", MenuEntry(
+                    "Stand Down", "End Turn", True,
+                    f"Hold position: +{ctl.STAND_DOWN_STA} STA, +{ctl.STAND_DOWN_LUC:g} LUC.",
+                    kind="standdown",
+                )),
+            ]
+            # Put urgent maintenance at the front if needed, else mix cleanly into non_atk_pool
+            for gkey, ge in gear_cards:
+                non_atk_pool.append((gkey, ge))
+        return atk_pool, non_atk_pool
+
+    def _deal_skill_cards(self, hero: Player) -> list[MenuEntry]:
+        """Deal a crisp 4-card hand (2-3 Attack + 1-2 Non-Attack/Defense/Gear); Reshuffle rotates everything."""
+        key = (hero.uid, self.round_no)
+        if key not in self._skill_offers:
+            atk_pool, non_atk_pool = self._build_skill_pools(hero)
+            prev = self._skill_prev_keys.get(key, set())
+
+            def pick_from(pool: list[tuple[str, MenuEntry]], count: int) -> list[tuple[str, MenuEntry]]:
+                fresh = [item for item in pool if item[0] not in prev]
+                stale = [item for item in pool if item[0] in prev]
+                self.rng.shuffle(fresh)
+                self.rng.shuffle(stale)
+                combined = fresh + stale
+                chosen: list[tuple[str, MenuEntry]] = []
+                seen_k: set[str] = set()
+                for k, e in combined:
+                    if k not in seen_k:
+                        chosen.append((k, e))
+                        seen_k.add(k)
+                    if len(chosen) >= count:
+                        break
+                return chosen
+
+            n_atk = 2 if isinstance(hero, FallenAngel) else 3
+            n_non = 4 - n_atk  # 2 Non-Attack/Gear for Angel, 1-2 for other classes -> 4 cards total!
+            if len(atk_pool) < n_atk:
+                n_atk = len(atk_pool)
+                n_non = max(1, 4 - n_atk)
+            picked = pick_from(atk_pool, n_atk) + pick_from(non_atk_pool, n_non)
+            self._skill_offers[key] = picked
+        return [entry for _, entry in self._skill_offers[key]]
 
     def _open_skills(self) -> None:
         hero = self.active
@@ -1131,49 +1257,11 @@ class CombatSystem:
             self._open_menu()
             return
         self.in_items, self.menu_mode, self.hand_focus = True, "skill", False
-        _attack, skills = self._split_abilities(hero)
-        # Keep Pull Tails in Command -> Devices for Fallen Angel unless she is pinned at mass 32
-        if isinstance(hero, FallenAngel) and not hero.dev.pinned:
-            shown_skills = [a for a in skills if a.key != "pull"]
-        else:
-            shown_skills = list(skills)
-        # Suppressed Halo Override temporarily locks Halo Detonation until next turn / Circlet stabilized
-        if isinstance(hero, FallenAngel) and hero.v51.override_active == "suppress":
-            shown_skills = [
-                MenuEntry(a.label, a.cost, False if a.key == "halo" else a.enabled,
-                          ("Halo Override (SUPPRESS): Halo Detonation disrupted! " + a.hint) if a.key == "halo" else a.hint,
-                          ability=a)
-                for a in shown_skills
-            ]
-        else:
-            shown_skills = [MenuEntry(a.label, a.cost, a.enabled, a.hint, ability=a) for a in shown_skills]
-
-        # Cap total combat choices in Skill to a curated 5-7 RNG Gamble + core skills (displayed directly as cards)
-        card_slots = max(2, min(5, 7 - len(shown_skills)))
-        gamble = self._skill_gamble_cards(hero, card_slots)
-        entries: list[MenuEntry] = list(shown_skills)
-        cb = self._battle_for(hero)
-        relics = cb.relics if cb is not None else ()
-        for ref, pct, h_idx in gamble:
-            if len(entries) >= 7:
-                break
-            card, up = parse_ref(ref)
-            tags = (" [" + "/".join(card.tags) + "]") if card.tags else ""
-            playable = can_pay(hero, card, up, relics)
-            entries.append(MenuEntry(
-                f"{card.name}{'+' if up else ''}",
-                f"{cost_label(card, up, relics)} · {pct:.0f}%",
-                playable,
-                f"[{card.rarity.title()} {pct:.1f}% draw chance] {card_text(card, up)}{tags}",
-                kind="card",
-                card=ref,
-                card_index=h_idx,
-                payload="gamble" if h_idx < 0 else "",
-            ))
-        reroll_left = (hero.uid, self.round_no) not in self._skill_rerolled
-        entries.append(MenuEntry("Reroll Gamble", "free 1/t" if reroll_left else "used", reroll_left,
-                                 "Roll a fresh weighted selection of gamble cards from your library.", kind="skill_reroll"))
-        entries.append(MenuEntry("Back", "", True, "Return to the main menu.", kind="back"))
+        dealt = self._deal_skill_cards(hero)
+        entries: list[MenuEntry] = list(dealt)
+        entries.append(MenuEntry("Reshuffle", "Free", True,
+                                 "Shuffle and deal a completely new set of Skill Cards.", kind="skill_reroll"))
+        entries.append(MenuEntry("Back", "", True, "Return to main menu.", kind="back"))
         self.menu = entries
         self.menu_idx = next((i for i, m in enumerate(entries) if m.enabled), 0)
 
@@ -1279,7 +1367,7 @@ class CombatSystem:
                 "Pull Tails",
                 f"{dev.PULL_STA} STA · QTE",
                 pull_ok,
-                f"Haul Halo-Tails in Command -> Devices (mass x{hero.dev.tail_mass}, {hero.dev.tail_label if hasattr(hero.dev, 'tail_label') else dev.tail_label(hero.dev.tail_mass)}). Halves mass on success; doubles on failure.",
+                f"Haul Halo-Tails in Skill Cards (mass x{hero.dev.tail_mass}, {hero.dev.tail_label if hasattr(hero.dev, 'tail_label') else dev.tail_label(hero.dev.tail_mass)}). Halves mass on success; doubles on failure.",
                 ability=pull_ab,
             ),
             MenuEntry(
@@ -1462,14 +1550,16 @@ class CombatSystem:
         elif kind == "ventcore":
             if hero.vent_core():
                 self.alert("CORE VENTED", Pal.CYAN)
-                self.log(f"The Disruptor Core is vented: charge {hero.dev.charge}/{dev.CORE_MAX}.", Pal.CYAN)
+                self.log(f"Disruptor Core vented: {hero.dev.charge}%.", Pal.CYAN)
+                self._skill_offers.pop((hero.uid, self.round_no), None)
             else:
-                self._error("The Core cannot be vented right now.")
-            self._open_devices() if in_devs else self._open_command()
+                self._error("Cannot vent Core right now.")
+            self._open_skills() if self.menu_mode == "skill" else (self._open_devices() if in_devs else self._open_command())
         elif kind == "throttle":
             on = hero.toggle_throttle()
-            self.log("The Core is throttled." if on else "The Core runs free.", Pal.CYAN)
-            self._open_devices() if in_devs else self._open_command()
+            self.log("Core throttled." if on else "Core unthrottled.", Pal.CYAN)
+            self._skill_offers.pop((hero.uid, self.round_no), None)
+            self._open_skills() if self.menu_mode == "skill" else (self._open_devices() if in_devs else self._open_command())
         elif kind == "heel":
             if hero.grid.moved or hero.grid.pos == ctl.CENTER:
                 self._error("She is already at heel.")
@@ -1761,11 +1851,14 @@ class CombatSystem:
                 self._open_skills()
             elif entry.kind == "skill_reroll":
                 key = (hero.uid, self.round_no)
-                if key not in self._skill_rerolled:
-                    self._skill_rerolled.add(key)
-                    self._skill_offers.pop(key, None)
-                    self.alert("GAMBLE REROLLED", Pal.GOLD)
-                    self.log(f"{hero.name} draws a fresh Skill gamble from the library.", Pal.CYAN)
+                old_offers = self._skill_offers.pop(key, [])
+                if old_offers:
+                    prev = self._skill_prev_keys.setdefault(key, set())
+                    for k_old, _ in old_offers:
+                        prev.add(k_old)
+                self._skill_rerolled.add(key)
+                self.alert("CARDS RESHUFFLED", Pal.GOLD)
+                self.log(f"{hero.name} reshuffles a fresh set of Skill Cards.", Pal.CYAN)
                 self._open_skills()
             elif entry.kind == "command":
                 self._open_command()

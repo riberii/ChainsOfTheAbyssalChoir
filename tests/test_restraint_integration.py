@@ -69,8 +69,15 @@ class TrialSelectionTests(unittest.TestCase):
         st, c = _fight([PlayerClass.WITCH, PlayerClass.WARRIOR])
         witch = st.players[0]
         self.assertTrue(_to_menu(c, witch))
-        c._open_skills()                                   # class skills live under Skill in the JRPG menu
-        entry = next(m for m in c.menu if m.ability and m.ability.qte is not None and m.enabled)
+        c._open_skills()                                   # 4-card Skill hand cycles classic Witch QTE skills via Reshuffle
+        entry = None
+        for _ in range(10):
+            entry = next((m for m in c.menu if m.ability and m.ability.qte is not None and m.enabled), None)
+            if entry is not None:
+                break
+            reroll = next(m for m in c.menu if m.kind == "skill_reroll")
+            c._activate(reroll)
+        self.assertIsNotNone(entry, "expected an enabled Witch QTE ability across reshuffles")
         c._activate(entry)
         for _ in range(3):
             if c.phase is Phase.TARGET:

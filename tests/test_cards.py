@@ -169,10 +169,17 @@ class CombatIntegrationTests(unittest.TestCase):
         self.assertFalse(any(l.startswith("Cards") for l in labels), "no separate Cards row any more")
         reachable = {m.ability.label for m in c.menu if m.ability}          # the basic attack sits on the root menu
         c._open_skills()
-        reachable |= {m.ability.label for m in c.menu if m.ability}         # everything else sits under Skill
+        has_cards = False
+        for _ in range(10):
+            reachable |= {m.ability.label for m in c.menu if m.ability}     # all abilities cycle via 4-card hand + Reshuffle
+            has_cards = has_cards or any(m.kind == "card" for m in c.menu)
+            reroll = next((m for m in c.menu if m.kind == "skill_reroll"), None)
+            if reroll is None:
+                break
+            c._activate(reroll)
         for a in hero.abilities():
             self.assertIn(a.label, reachable, "every baseline action stays reachable")
-        self.assertTrue(any(m.kind == "card" for m in c.menu), "cards are listed under Skill")
+        self.assertTrue(has_cards, "cards are dealt under Skill")
 
     def test_playing_a_card_pays_costs_discards_it_and_hurts_the_target(self):
         st, c, hero = self._hero_turn()

@@ -215,7 +215,8 @@ class DeviceVsBoundAndSlowStartTests(unittest.TestCase):
         joined = " ".join(captured)
         self.assertIn("Obedience Collar", joined)
         self.assertIn("DEVICES (6 PERM)", joined)
-        self.assertIn("CORE 55%", joined)
+        self.assertIn("Core: 55% HUM", joined)
+        self.assertIn("Plume 2/5 · Skill", joined)
         self.assertIn("Circlet", joined)
         self.assertIn("Harness", joined)
         self.assertIn("Lattice", joined)
@@ -268,10 +269,9 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
             else:
                 c.update(0.5)
         self.assertIs(c.active, angel)
-        cmd = next(m for m in c.menu if m.label == "Command")
-        c._activate(cmd)
-        dev_entry = next(m for m in c.menu if m.label == "Devices")
-        c._activate(dev_entry)
+        # Command merged into Skill cards; legacy _open_devices still opens the 6-device QTE submenu directly
+        self.assertNotIn("Command", [m.label for m in c.menu])
+        c._open_devices()
         self.assertEqual(c.menu_mode, "devices")
         labels = [m.label for m in c.menu]
         self.assertIn("Pull Tails", labels)
@@ -321,13 +321,16 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         c = CombatSystem(st)
         c._open_skills()
         self.assertEqual(c.menu_mode, "skill")
-        combat_rows = [m for m in c.menu if m.ability is not None or m.kind == "card"]
-        self.assertTrue(5 <= len(combat_rows) <= 7, f"expected 5-7 skill+card choices, got {len(combat_rows)}")
+        combat_rows = [m for m in c.menu if m.kind not in ("skill_reroll", "back")]
+        self.assertEqual(len(combat_rows), 4, f"expected 4 skill+card choices, got {len(combat_rows)}")
         self.assertNotIn("Library & Odds", [m.label for m in c.menu])
-        self.assertIn("Reroll Gamble", [m.label for m in c.menu])
+        self.assertIn("Reshuffle", [m.label for m in c.menu])
         self.assertEqual(c.menu[-1].label, "Back")
-        # Probability hint is surfaced right on the card tile entry
-        self.assertTrue(any("%" in m.cost for m in c.menu if m.kind == "card"))
+        first_labels = {m.label for m in combat_rows}
+        c._activate(next(m for m in c.menu if m.kind == "skill_reroll"))
+        next_labels = {m.label for m in c.menu if m.kind not in ("skill_reroll", "back")}
+        self.assertEqual(len(next_labels), 4)
+        self.assertNotEqual(first_labels, next_labels, "Reshuffle must swap the dealt Skill cards")
 
     def test_tails_999x_spiked_crystalline_and_core_500_overload(self) -> None:
         st = GameState(seed=41)

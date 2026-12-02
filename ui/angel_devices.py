@@ -95,14 +95,17 @@ def draw_device_panel(surf: Any, rect: Any, view: Optional[dict], font: Any, t: 
             draw_core_ring(surf, (rect.x + 16, rect.y + 15), 10, charge, t, bool(view.get("throttled")))
             tx = rect.x + 34
         stage = "CRITICAL" if charge == 100 and not view.get("stabilized") else (view.get("stage", "") or "DORMANT")
-        stage_short = "OVLD" if stage == "OVERLOAD" else ("CRIT" if stage == "CRITICAL" else stage[:6])
-        text_fn(surf, font, f"CORE {charge}% {stage_short}"[:17], (tx, rect.y + 2), _core_colour(charge), "topleft")
+        stage_short = {"DORMANT": "OK", "HUMMING": "HUM", "SEIZING": "HIGH", "CRITICAL": "CRIT", "OVERLOAD": "OVLD"}.get(stage, stage[:4])
+        core_col = _core_colour(charge)
+        text_fn(surf, font, f"Core: {charge}% {stage_short}"[:16], (tx, rect.y + 2), core_col, "topleft")
         if badge is not None:
             surf.blit(badge, (rect.right - 16, rect.y + 2))
         if view.get("throttled"):
-            text_fn(surf, font, "throttled (1/2 gain)", (tx, rect.y + 15), BONE, "topleft")
+            text_fn(surf, font, "Throttled (1/2 gain)", (tx, rect.y + 15), BONE, "topleft")
         elif charge >= 100 and not view.get("stabilized"):
-            text_fn(surf, font, "UNSTAB! ->500% next", (tx, rect.y + 15), RED, "topleft")
+            text_fn(surf, font, "Unstable ->500% next", (tx, rect.y + 15), RED, "topleft")
+        else:
+            text_fn(surf, font, "Vent via Skill Card", (tx, rect.y + 15), DIM if charge < 40 else BONE, "topleft")
         if out_hits is not None and "core" in by_key:
             out_hits.append((by_key["core"], core_row))
 
@@ -111,23 +114,32 @@ def draw_device_panel(surf: Any, rect: Any, view: Optional[dict], font: Any, t: 
         col = RED if (mass >= 16 or tail_form in ("SPIKED", "CRYSTALLINE")) else AMBER
         draw_tail_fan(surf, (rect.x + 18, rect.y + 56), mass, t)
         feather = int(v51.get("feather_stage", 0)) if v51 else 0
-        tail_txt = f"TAILS x{stacks} {view.get('tail_label', '')}"
-        max_chars = max(15, (rect.width - 46) // 6)
+        raw_lbl = str(view.get("tail_label", "") or "LIGHT").title()
+        tail_short = {"Light": "Light", "Weighted": "Heavy", "Heavy": "Heavy", "Crushing": "Crush",
+                      "Pinned": "Pin", "Spiked": "Spiked", "Crystalline": "Crystal"}.get(raw_lbl, raw_lbl[:7])
+        tail_txt = f"Tails: {stacks}x {tail_short}"
+        max_chars = max(16, (rect.width - 46) // 6)
         if len(tail_txt) > max_chars:
             tail_txt = tail_txt[:max_chars - 1] + "."
         text_fn(surf, font, tail_txt, (rect.x + 42, rect.y + 31), col, "topleft")
         if tail_form == "CRYSTALLINE":
-            drag_line = f"CRYS -{view['drag']}STA +DEBUFF"
+            drag_line = f"-{view['drag']} STA + Bleed/Debuff"
         elif tail_form == "SPIKED":
-            drag_line = f"SPK -{view['drag']}STA +BLEED"
+            drag_line = f"-{view['drag']} STA + Bleed"
         else:
-            drag_line = f"-{view['drag']} STA/act" if view.get("drag") else f"F{feather}/5 · Pull in Devices"
-        text_fn(surf, font, drag_line[:22], (rect.x + 42, rect.y + 44), BONE if view.get("drag") else DIM, "topleft")
+            drag_line = f"-{view['drag']} STA · Skill" if view.get("drag") else f"Plume {feather}/5 · Skill"
+        text_fn(surf, font, drag_line[:24], (rect.x + 42, rect.y + 44), BONE if view.get("drag") else DIM, "topleft")
         if out_hits is not None and "tails" in by_key:
             out_hits.append((by_key["tails"], tail_row))
 
-        # Row 3: 2x2 Logo Tiles for Devices 3..6 (Circlet, Harness, Lattice, Plates) + Hover Tooltip Boxes
+        # Row 3: 2x2 Custom Styled Logo Pills for Devices 3..6 (Circlet, Harness, Lattice, Plates)
         others = [d for d in (devices_list or ()) if d.get("key") not in ("core", "tails")][:4]
+        dev_accents = {
+            "circlet": (178, 122, 255),
+            "harness": (96, 214, 230),
+            "lattice": (124, 172, 255),
+            "plates": (240, 168, 70),
+        }
         if others:
             col_w = max(86, (rect.width - 4) // 2)
             base_y = rect.y + 62
@@ -136,20 +148,23 @@ def draw_device_panel(surf: Any, rect: Any, view: Optional[dict], font: Any, t: 
                 bx = rect.x + 2 + c_idx * col_w
                 by = base_y + r_idx * 17
                 box = pygame.Rect(bx, by, col_w - 3, 15)
+                dkey = str(item.get("key", ""))
                 st = str(item.get("state", "active"))
                 st_col = RED if st == "overload" else (AMBER if st == "warning" else CYAN)
-                pygame.draw.rect(surf, (24, 16, 38), box, border_radius=3)
-                pygame.draw.rect(surf, (68, 52, 98), box, 1, border_radius=3)
+                rim = RED if st == "overload" else dev_accents.get(dkey, (92, 70, 132))
+                pygame.draw.rect(surf, (24, 16, 40), box, border_radius=4)
+                pygame.draw.rect(surf, rim, box, 1, border_radius=4)
                 ic = None
                 if assets is not None and hasattr(assets, "restraint_icon"):
-                    ic = assets.restraint_icon(str(item.get("icon", item.get("key", "core"))), 13)
+                    ic = assets.restraint_icon(str(item.get("icon", dkey or "core")), 12)
                 if ic is None and assets is not None:
-                    ic = assets.device_state_icon(st, 12)
+                    ic = assets.device_state_icon(st, 11)
                 if ic is not None:
-                    surf.blit(ic, (bx + 2, by + 1))
-                    ox = 17
+                    surf.blit(ic, (bx + 2, by + 2))
+                    ox = 16
                 else:
-                    ox = 3
+                    pygame.draw.circle(surf, rim, (bx + 7, by + 7), 3)
+                    ox = 13
                 short = str(item.get("short", "Dev"))
                 parts = str(item.get("reading", "")).split()
                 rd = parts[1] if len(parts) > 1 and parts[0].isalpha() else (parts[0] if parts else "")

@@ -655,7 +655,10 @@ class ShopRenderingContractTests(unittest.TestCase):
         self.assertIn("Past action 4", display)
         for restraint in Restraint:
             self.assertIn(restraint.label, display)
-            self.assertIn(restraint.desc.split(" ")[0], display)
+        self.assertIn("Type word on Attack", display)
+        self.assertIn("Mash QTE on Items", display)
+        self.assertIn("25% recoil damage", display)
+        self.assertEqual(len(painter.bound_hits), len(Restraint))
 
     def test_gameapp_shop_purchase_is_logged_and_proceed_autosaves(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
