@@ -2774,11 +2774,61 @@ class FallenAngel(Player):
         regen -= dev.tail_drag(self.dev.tail_mass)                    # the tails weigh on her recovery
         if self.dev.throttled:
             regen += dev.THROTTLE_REGEN
+
+        # --- Device 3..7 active mechanical consequences & warnings (cannot be ignored!) ---
+        # 3. Oathbound Circlet / Halo: < 30% drains lucidity & warns of hijacks
+        if self.v51.halo_stability < 30:
+            if self._bound_turns >= 2:
+                combat.log(f"[WARN] Oathbound Halo unstable ({self.v51.halo_stability}%) — drink Command Disruptor or Fix Circlet!", Pal.ORANGE)
+        # 4. Aetheric Harness & Compression Belt: uncalibrated (0/3) constricts STA; >=2 steadies STA
+        cal_done = sum(1 for x in self.v51.calibration if x >= 3)
+        if cal_done == 0 and self._bound_turns >= 2:
+            regen -= 3
+            if self._bound_turns % 2 == 0:
+                combat.log("[WARN] Harness & Belt uncalibrated (0/3) — -3 STA/turn! Tune Belt in Skill.", Pal.ORANGE)
+        elif cal_done >= 2:
+            regen += 3
+        # 5. Seraphic Lattice: >=40% interference arcs extra Core heat & drains MP
+        if self.v51.core_interference >= 40:
+            arc_heat = 10 if self.v51.core_interference >= 75 else 6
+            mp_drain = 5 if self.v51.core_interference >= 75 else 2
+            self.mana = max(0, self.mana - mp_drain)
+            self.core_add(combat, arc_heat)
+            combat.alert("LATTICE ARCING!", Pal.RED)
+            combat.log(f"[WARN] Seraphic Lattice ({self.v51.core_interference}%) arcs +{arc_heat}% Core & -{mp_drain} MP! Attune Cage in Skill.", Pal.RED)
+        # 6. Equilibrium Plates & Celestial Tether: high tilt/tension drains STA & trips footing
+        tether_tens = max((t.tension for t in self.v51.tethers), default=0.0)
+        if abs(self.v51.plate_balance) >= 25 or tether_tens >= 40:
+            regen -= 4
+            combat.log(f"[WARN] Plates/Tether off-balance (BAL {self.v51.plate_balance:+.0f}, TENS {tether_tens:.0f}%) — -4 STA!", Pal.ORANGE)
+            if abs(self.v51.plate_balance) >= 40 or tether_tens >= 60:
+                self.add_status(Status.EXPOSED, 1)
+        # 7. Abyssal Plumage (Wing Shroud): overgrown feathers tear & shred wings if not pruned
+        f_stage = int(self.v51.feather_stage)
+        if f_stage == 3:
+            regen -= 2
+            combat.log("[WARN] Abyssal Wings overgrown (F3/5) — Shed Plumes in Skill soon!", Pal.ORANGE)
+        elif f_stage == 4:
+            regen -= 4
+            tear = min(2, max(0, self.hp - 1))
+            if tear:
+                combat.hurt_self(self, tear)
+            combat.log(f"[WARN] Plumage tearing (F4/5): -{tear} HP, -4 STA! Shed Plumes now!", Pal.RED)
+        elif f_stage >= 5:
+            regen -= 6
+            shred = min(6, max(0, self.hp - 1))
+            if shred:
+                combat.hurt_self(self, shred)
+            self.lucidity = max(0.0, self.lucidity - 8.0)
+            self.v51.feather_stage = 3
+            combat.alert("WINGS SHREDDED!", Pal.RED)
+            combat.log(f"[CRITICAL] Abyssal Wings shred violently (-{shred} HP, -6 STA, -8 LUC)! Shed Plumes in Skill!", Pal.RED)
+
         self.stamina = max(0, min(self.max_stamina, self.stamina + regen))
         self.mana = min(self.max_mana, self.mana + (2 if self.dev.charge < dev.CORE_HUM else 0))   # a humming Core eats mana regen
         if self.dev.charge < dev.CORE_MAX or self.dev.stabilized:
             self.core_add(combat, self.dev.turn_gain(count))
-        drift = 4 - 2 * count - self.tightness - (3 if self.martyr else 0)
+        drift = 4 - 2 * count - self.tightness - (3 if self.martyr else 0) - (2 if self.v51.halo_stability < 30 else 0)
         if self.martyr:
             combat.log(f"{self.name}'s agony floods her mind.", Pal.ORANGE)
         drift += ctl.calm_bonus(len(self.binds))               # being held steady calms her

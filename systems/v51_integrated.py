@@ -83,8 +83,13 @@ class V51DeviceState:
             if self.override_turns <= 0: self.override_active = None
         if self.feather_shed_turns: self.feather_shed_turns -= 1
         if not self.feather_shed_turns: self.feather_stage = min(5, self.feather_stage + 1)
-        # The halo RNG is bounded and restores control automatically.
-        if not self.override_active and not self.override_cooldown and self.rng.random() < self.override_probability:
+        # Lower halo_stability dramatically raises override hijack chance (55% at <=25%, 8% at 100%).
+        eff_prob = self.override_probability
+        if self.halo_stability <= 25:
+            eff_prob = max(eff_prob, 0.55)
+        elif self.halo_stability < 60:
+            eff_prob = max(eff_prob, 0.28)
+        if not self.override_active and not self.override_cooldown and self.rng.random() < eff_prob:
             self.override_active = self.rng.choice(self.OVERRIDES)
             self.override_turns = 1
             self.override_cooldown = 3

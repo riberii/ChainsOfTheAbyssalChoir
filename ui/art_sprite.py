@@ -499,7 +499,7 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
     disc_im = _art_piece(assets, "Devices/EquilibriumPlates", "plate_disc_hd", (int(W * 0.94), int(W * 0.34)))
     if disc_im is not None:
         _blit_fit(layer, disc_im, ox, feet_y - H * 0.02, W * 0.92, H * 0.14)
-    if "spotlight_bind" in live_kinds or abs(float(v51.get("plate_balance", 0.0))) > 0.1 or (devs.get("plates") or {}).get("active"):
+    if "spotlight_bind" in live_kinds or abs(float(v51.get("plate_balance", 0.0))) >= 15.0 or (devs.get("plates") or {}).get("active"):
         plates_im = _art_piece(assets, "devices", "plates", (int(W * 0.92), int(W * 0.42)))
         _blit_fit(layer, plates_im, ox, feet_y - H * 0.02, W * 0.92, H * 0.22)
     if tether_tens > 0.5 or (devs.get("tether") or {}).get("active"):
@@ -534,7 +534,9 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
                    or _art_piece(assets, "wings", "wings_folded", (int(W * 1.22), int(H * 0.40))))
     _blit_fit(layer, wing_im, ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
 
-    # Feather growth accents when V5.1 feather stage > 0 or tails grown
+    # Feather growth accents when V5.1 feather stage > 0 or tails grown; crimson aura if shredding (F4+)
+    if feather_stage >= 4:
+        _aura(layer, ox, sh_y + H * 0.05, W * 0.55, H * 0.24, (230, 60, 120), 120)
     f_idx = min(3, max(feather_stage - 1, (int(math.log2(max(1, tail_mass))) - 1) if tail_mass > 1 else -1))
     if f_idx >= 0:
         f_im = _art_piece(assets, "wings", f"feather_stage_{f_idx}", (int(W * 0.36), int(H * 0.22)))
@@ -553,6 +555,8 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
 
     # Device 5: Seraphic Containment Lattice orb when interference > 0 or Magic Bind/Lattice active
     if interf > 0 or "magic_bind" in live_kinds or (devs.get("lattice") or {}).get("active"):
+        if interf >= 40:
+            _aura(layer, ox - W * 0.30, top + H * 0.42, W * 0.20, H * 0.14, (255, 80, 140), 115)
         lat_im = _art_piece(assets, "Devices/SeraphicLattice", "lattice_wheel_hd", (int(W * 0.42), int(W * 0.42)))
         _blit_fit(layer, lat_im, ox - W * 0.30, top + H * 0.42, W * 0.38, H * 0.22)
 
@@ -619,11 +623,13 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
     top = feet_y - H
     v51_devs = (dev_ctx.get("v51") or {}).get("devices") or {}
     if key == "fallen_angel":
-        if (v51_devs.get("harness") or {}).get("active"):
+        cal_vals = (dev_ctx.get("v51") or {}).get("calibration") or [0, 0, 0]
+        uncal = sum(1 for x in cal_vals if x >= 3) < 3
+        if uncal or (v51_devs.get("harness") or {}).get("active"):
             tx, ty = _pt(ox, top, W, H, anc.get("torso", (0.50, 0.32)))
             _blit_fit(layer, _art_piece(assets, "devices", "harness", (int(W * 0.34), int(H * 0.20))),
                       tx, ty + H * 0.02, W * 0.34, H * 0.20)
-        if (v51_devs.get("belt") or {}).get("active"):
+        if uncal or (v51_devs.get("belt") or {}).get("active"):
             wx, wy = _pt(ox, top, W, H, anc.get("waist", (0.50, 0.42)))
             _blit_fit(layer, _art_piece(assets, "devices", "belt", (int(W * 0.34), int(H * 0.12))),
                       wx, wy, W * 0.34, H * 0.12)

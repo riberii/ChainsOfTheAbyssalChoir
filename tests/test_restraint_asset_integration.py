@@ -460,6 +460,26 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         hp_w2 = sum(e.max_hp for e in st_war.enemies)
         self.assertLess(hp_s2, hp_w2, "Solo Angel Stage 2 enemies should be lighter than baseline")
 
+    def test_all_seven_angel_devices_trigger_warnings_and_penalties_when_ignored(self) -> None:
+        st = GameState(seed=81)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.spawn_encounter()
+        angel = st.players[0]
+        c = CombatSystem(st)
+        angel.hp, angel.mana, angel.stamina, angel.lucidity = 100, 40, 100, 100.0
+        angel._bound_turns = 2
+        angel.v51.feather_stage = 5
+        angel.v51.core_interference = 50
+        angel.v51.plate_balance = 35.0
+        angel.on_turn_start(c)
+        events_txt = " ".join(e.text for e in c.drain())
+        self.assertIn("WINGS SHREDDED", events_txt)
+        self.assertIn("LATTICE ARCING", events_txt)
+        self.assertLess(angel.hp, 100)
+        self.assertLess(angel.mana, 40)
+        self.assertLess(angel.stamina, 100)
+        self.assertEqual(angel.v51.feather_stage, 3)
+
 
 if __name__ == "__main__":
     unittest.main()
