@@ -2697,49 +2697,59 @@ class FallenAngel(Player):
         self._bound_turns += 1
         self.sync_binds()
         self.grid.new_turn()
+        st_obj = getattr(combat, "state", None)
+        stage_no = int(getattr(st_obj, "stage", 5) or 5)
+        solo_early = stage_no <= 4 and len(getattr(st_obj, "players", ())) == 1
         # Check unstabilized Core before resetting turn flags: if she ended the previous turn at >=100% unstabilized, surge!
         if self.dev.charge >= dev.CORE_MAX and not self.dev.stabilized:
             prev_c = self.dev.charge
             self.dev.charge = min(dev.CORE_OVERLOAD_MAX, max(dev.CORE_MAX, prev_c) * 2)
             mult = max(1, self.dev.charge // 100)
-            ov_hp = combat.hurt_self(self, min(dev.CORE_DISCHARGE_HP * mult, 45))
-            ov_luc = min(30.0, 8.0 * mult)
+            raw_ov = min(14, 4 * mult) if solo_early else min(dev.CORE_DISCHARGE_HP * mult, 45)
+            ov_hp = combat.hurt_self(self, raw_ov)
+            ov_luc = min(14.0, 4.0 * mult) if solo_early else min(30.0, 8.0 * mult)
             self.lucidity = max(0.0, self.lucidity - ov_luc)
             self.mana = 0
             self.add_status(Status.EXPOSED, 1)
             self.add_status(Status.BURN, 2)
-            self.burn_power = max(self.burn_power, min(14, 3 * mult))
+            self.burn_power = max(self.burn_power, min(6 if solo_early else 14, 2 * mult if solo_early else 3 * mult))
             combat.alert(f"CORE OVERLOAD {self.dev.charge}%!", Pal.RED)
             combat.log(f"Unstabilized Disruptor Core erupts {prev_c}% -> {self.dev.charge}%! "
                        f"-{ov_hp} HP, -{ov_luc:g} LUC, BURN & EXPOSED!", Pal.RED)
             combat.shake(0.95)
         self.dev.new_turn()
+        prev_feather = int(self.v51.feather_stage)
         self.v51.turn_start(self.dev.tail_mass)
+        if solo_early and self._bound_turns % 2 == 1 and int(self.v51.feather_stage) > prev_feather:
+            self.v51.feather_stage = prev_feather
         if self.dev.slack > 0:
             self.dev.slack -= 1                                    # a clean pull left them slack for a turn
         elif self.dev.turns > 0 and not self.dev.pulled:           # unpulled tails surge up to 999x -> SPIKED -> CRYSTALLINE
-            b_mass, b_stacks, b_form = self.dev.tail_mass, self.dev.tail_stacks, self.dev.tail_form
-            m_after, s_after, f_after = self.dev.grow_tail_escalation()
-            if (m_after, s_after, f_after) != (b_mass, b_stacks, b_form):
-                combat.alert(f"TAILS {s_after}x ({f_after})", Pal.PURPLE)
-                combat.log(f"Halo-Tails escalate unpulled: {b_stacks}x -> {s_after}x ({f_after}).", Pal.PURPLE)
-            if f_after == "SPIKED":
-                sp_hp = combat.hurt_self(self, 12)
-                self.add_status(Status.SUPPRESSED, 2)
-                combat.alert("SPIKED TAILS LASH!", Pal.RED)
-                combat.log(f"Barbed tail-spines slice her (-{sp_hp} HP, SUPPRESSED)!", Pal.RED)
-            elif f_after == "CRYSTALLINE":
-                cr_hp = combat.hurt_self(self, 24)
-                self.lucidity = max(0.0, self.lucidity - 12.0)
-                self.stamina = max(0, self.stamina - 10)
-                self.add_status(Status.EXPOSED, 2)
-                self.add_status(Status.SUPPRESSED, 2)
-                self.add_status(Status.CHILL, 2)
-                self.add_status(Status.BURN, 2)
-                self.burn_power = max(self.burn_power, 6)
-                combat.alert("CRYSTALLINE TAILS SHATTER!", Pal.RED)
-                combat.log(f"Crystalline tail-shards tear into her (-{cr_hp} HP, -12 LUC, -10 STA, "
-                           f"EXPOSED + SUPPRESSED + CHILL + BURN)!", Pal.RED)
+            if solo_early and self.dev.tail_form == "NORMAL" and self._bound_turns % 3 != 0:
+                pass
+            else:
+                b_mass, b_stacks, b_form = self.dev.tail_mass, self.dev.tail_stacks, self.dev.tail_form
+                m_after, s_after, f_after = self.dev.grow_tail_escalation()
+                if (m_after, s_after, f_after) != (b_mass, b_stacks, b_form):
+                    combat.alert(f"TAILS {s_after}x ({f_after})", Pal.PURPLE)
+                    combat.log(f"Halo-Tails escalate unpulled: {b_stacks}x -> {s_after}x ({f_after}).", Pal.PURPLE)
+                if f_after == "SPIKED":
+                    sp_hp = combat.hurt_self(self, 6 if solo_early else 12)
+                    self.add_status(Status.SUPPRESSED, 2)
+                    combat.alert("SPIKED TAILS LASH!", Pal.RED)
+                    combat.log(f"Barbed tail-spines slice her (-{sp_hp} HP, SUPPRESSED)!", Pal.RED)
+                elif f_after == "CRYSTALLINE":
+                    cr_hp = combat.hurt_self(self, 12 if solo_early else 24)
+                    self.lucidity = max(0.0, self.lucidity - (6.0 if solo_early else 12.0))
+                    self.stamina = max(0, self.stamina - (5 if solo_early else 10))
+                    self.add_status(Status.EXPOSED, 2)
+                    self.add_status(Status.SUPPRESSED, 2)
+                    self.add_status(Status.CHILL, 2)
+                    self.add_status(Status.BURN, 2)
+                    self.burn_power = max(self.burn_power, 3 if solo_early else 6)
+                    combat.alert("CRYSTALLINE TAILS SHATTER!", Pal.RED)
+                    combat.log(f"Crystalline tail-shards tear into her (-{cr_hp} HP, -LUC, -STA, "
+                               f"EXPOSED + SUPPRESSED + CHILL + BURN)!", Pal.RED)
         self.dev.pulled = False
         self.dev.turns += 1
         if self._in_frenzy and self.bloodlust_turns <= 0:
@@ -2751,9 +2761,11 @@ class FallenAngel(Player):
             self.v51.tethers = [v51_integrated.Tether(1.0, 1.0, 1.1)]
         self.v51.tether_update(float(self.grid.pos[0]), float(self.grid.pos[1]))
         self.v51.balance(float(self.grid.pos[0] - 1) * 18.0, 1.0 + dev.tail_drag(self.dev.tail_mass) * 0.25)
-        # Curse Cascade: start slow and painful from turn 2 onward (never dump extra curses on round 1).
+        # Curse Cascade: pace gently on Stages 1-4 solo (cap 3-4 restraints, every 2 turns) so player learns to manage them.
         missing = [r for r in Restraint if r not in self.restraints]
-        if missing and self._bound_turns > 1:
+        cascade_cap = (3 if stage_no <= 2 else 4) if solo_early else len(Restraint)
+        cascade_ok = (not solo_early) or (len(self.restraints) < cascade_cap and self._bound_turns % 2 == 0)
+        if missing and self._bound_turns > 1 and cascade_ok:
             curse = combat.rng.choice(missing)
             self.restraints.add(curse)
             combat.alert(f"CURSE: {curse.label}", Pal.PURPLE)
@@ -2763,7 +2775,7 @@ class FallenAngel(Player):
             self.tightness += 1
             combat.alert(f"THE CHAINS TIGHTEN x{self.tightness}", Pal.RED)
         count = len(self.restraints)
-        regen = 12 - count - self.tightness            # poor recovery that worsens with every chain
+        regen = (15 if solo_early else 12) - count - self.tightness            # poor recovery that worsens with every chain
         if Restraint.ANCHOR in self.restraints:
             regen -= 4
         if Restraint.BARBED_WINGS in self.restraints:
@@ -2791,7 +2803,7 @@ class FallenAngel(Player):
         # 5. Seraphic Lattice: >=40% interference arcs extra Core heat & drains MP
         if self.v51.core_interference >= 40:
             arc_heat = 10 if self.v51.core_interference >= 75 else 6
-            mp_drain = 5 if self.v51.core_interference >= 75 else 2
+            mp_drain = 6 if self.v51.core_interference >= 75 else 3
             self.mana = max(0, self.mana - mp_drain)
             self.core_add(combat, arc_heat)
             combat.alert("LATTICE ARCING!", Pal.RED)
@@ -2827,7 +2839,8 @@ class FallenAngel(Player):
         self.stamina = max(0, min(self.max_stamina, self.stamina + regen))
         self.mana = min(self.max_mana, self.mana + (2 if self.dev.charge < dev.CORE_HUM else 0))   # a humming Core eats mana regen
         if self.dev.charge < dev.CORE_MAX or self.dev.stabilized:
-            self.core_add(combat, self.dev.turn_gain(count))
+            cg = self.dev.turn_gain(count)
+            self.core_add(combat, max(1, cg // 4) if solo_early else cg)
         drift = 4 - 2 * count - self.tightness - (3 if self.martyr else 0) - (2 if self.v51.halo_stability < 30 else 0)
         if self.martyr:
             combat.log(f"{self.name}'s agony floods her mind.", Pal.ORANGE)

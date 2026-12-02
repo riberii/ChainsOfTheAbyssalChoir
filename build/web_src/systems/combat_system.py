@@ -471,6 +471,11 @@ class CombatSystem:
         for hero in self.players_alive():
             if not isinstance(hero, FallenAngel):
                 continue
+            stage_no = int(getattr(self.state, "stage", 5) or 5)
+            if len(self.players_alive()) == 1 and stage_no <= 4:
+                cap = 3 if stage_no <= 2 else 4
+                if len(hero.restraints) >= cap:
+                    continue
             hit = True
             free = [r for r in Restraint if r not in hero.restraints]
             picks = self.rng.sample(free, min(max(0, count), len(free)))
@@ -943,8 +948,9 @@ class CombatSystem:
         if self._remote_ctrl_round != self.round_no:
             self._remote_ctrl_round = self.round_no
             self._remote_ctrl_uses = 0
-        # Solo Angel early-floor breather: only fire Remote AI on even rounds during Stages 1-2
-        if len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 2 and self.round_no > 1 and (self.round_no % 2 != 0):
+        # Solo Angel Stages 1-4 onboarding cadence: Remote AI fires on even rounds so player can learn & react
+        solo_early = len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 4
+        if solo_early and self.round_no > 1 and (self.round_no % 2 != 0):
             return
         max_uses = 2 if self._phase_of(foe) >= 2 else 1
         if self._remote_ctrl_uses >= max_uses:
@@ -994,8 +1000,8 @@ class CombatSystem:
                 self._sync_restraints(foe)
                 return
 
-        # Priority 2: Overclock unstabilized Core when close to critical / overload (skip on Stages 1-2 solo)
-        if angel.dev.charge >= 65 and not angel.dev.stabilized and not (len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 2):
+        # Priority 2: Overclock unstabilized Core when close to critical / overload (skip on Stages 1-3 solo)
+        if angel.dev.charge >= 65 and not angel.dev.stabilized and not (len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 3):
             self._last_remote_ctrl = f"{foe.name} -> Core Overclock (+22%)"
             self.alert("REMOTE CORE OVERCLOCK!", Pal.RED)
             self.log(f"[REMOTE AI] {foe.name} triggers Disruptor Core Overclock (+22%)!", Pal.RED)

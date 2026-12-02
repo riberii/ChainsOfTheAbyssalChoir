@@ -867,7 +867,8 @@ class ClassIdentityRegressionTests(unittest.TestCase):
     def test_fallen_angel_restraint_cascade_and_failed_escape_are_costly(self) -> None:
         state = GameState(seed=777)
         state.new_run([PlayerConfig("Seraphine", PlayerClass.ANGEL)], "Normal", endless=True)
-        state.spawn_encounter()
+        state.stage = 4
+        state.spawn_encounter()  # Stage 5: full deep-floor restraint cascade pressure
         combat = CombatSystem(state)
         angel = state.players[0]
         self.assertIsInstance(angel, FallenAngel)

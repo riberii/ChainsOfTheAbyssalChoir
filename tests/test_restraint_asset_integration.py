@@ -463,7 +463,8 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
     def test_all_seven_angel_devices_trigger_warnings_and_penalties_when_ignored(self) -> None:
         st = GameState(seed=81)
         st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
-        st.spawn_encounter()
+        st.stage = 4
+        st.spawn_encounter()  # Stage 5: full device penalty check
         angel = st.players[0]
         c = CombatSystem(st)
         angel.hp, angel.mana, angel.stamina, angel.lucidity = 100, 40, 100, 100.0
