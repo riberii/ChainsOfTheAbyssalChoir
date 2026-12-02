@@ -43,26 +43,44 @@ def stage_web_source() -> None:
 
 
 def patch_mobile_html(web_dir: Path) -> None:
-    """Inject mobile viewport & touch-action CSS so phones/tablets don't scroll or zoom on taps."""
+    """Inject fullscreen-ready 16:9 viewport, touch CSS, and Chrome Fullscreen button."""
     idx = web_dir / "index.html"
     if not idx.is_file():
         return
     html = idx.read_text(encoding="utf-8", errors="ignore")
     mobile_meta = '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">'
-    if "user-scalable=no" not in html:
-        if "<head>" in html:
-            html = html.replace("<head>", f"<head>\n{mobile_meta}", 1)
+    if "user-scalable=no" not in html and "<head>" in html:
+        html = html.replace("<head>", f"<head>\n{mobile_meta}", 1)
     touch_css = (
         "<style>"
-        "html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;touch-action:none;"
-        "-webkit-user-select:none;user-select:none;overscroll-behavior:none;background:#08040e;}"
-        "#canvas,canvas.emscripten{touch-action:none;max-width:100vw !important;max-height:100vh !important;"
+        "html,body{margin:0 !important;padding:0 !important;width:100% !important;height:100% !important;"
+        "overflow:hidden !important;touch-action:none;-webkit-user-select:none;user-select:none;"
+        "overscroll-behavior:none;background:#08040e !important;}"
+        "#canvas,canvas.emscripten{position:fixed !important;inset:0 !important;margin:auto !important;"
+        "touch-action:none;max-width:100vw !important;max-height:100vh !important;"
         "width:min(100vw,calc(100vh * 16 / 9)) !important;height:min(100vh,calc(100vw * 9 / 16)) !important;"
-        "object-fit:contain !important;}"
+        "object-fit:contain !important;display:block !important;}"
+        "#fs-btn{position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(18,12,32,0.82);"
+        "color:#e8dcf8;border:1px solid #9e7ad8;border-radius:6px;padding:6px 11px;font:12px sans-serif;"
+        "cursor:pointer;opacity:0.75;transition:opacity 0.2s;}"
+        "#fs-btn:hover{opacity:1.0;}"
         "</style>"
     )
     if "touch-action:none" not in html and "</head>" in html:
         html = html.replace("</head>", f"{touch_css}\n</head>", 1)
+    fs_script = (
+        '<button id="fs-btn" type="button" title="Toggle Fullscreen">&#x26F6; Fullscreen</button>'
+        "<script>"
+        "(function(){var b=document.getElementById('fs-btn');"
+        "if(!b)return;"
+        "function sync(){b.style.display=document.fullscreenElement?'none':'block';}"
+        "b.addEventListener('click',function(e){e.stopPropagation();"
+        "var el=document.documentElement;if(el.requestFullscreen){el.requestFullscreen().catch(function(){});}});"
+        "document.addEventListener('fullscreenchange',sync);sync();})();"
+        "</script>"
+    )
+    if 'id="fs-btn"' not in html and "</body>" in html:
+        html = html.replace("</body>", f"{fs_script}\n</body>", 1)
     idx.write_text(html, encoding="utf-8")
 
 

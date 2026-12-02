@@ -69,6 +69,9 @@ ITEMS: dict[str, ItemDef] = _build_catalog((
             angel_only=True, stock_limit=2),
     ItemDef("lucid", "Lucid Draught", 100, Target.ALLY, "+50 Lucidity to a Fallen Angel.",
             angel_only=True, stock_limit=2),
+    ItemDef("disruptor", "Command Disruptor", 120, Target.ALLY,
+            "Stabilize Oathbound Halo to 100% and clear active override on a Fallen Angel.",
+            angel_only=True, stock_limit=2),
 ))
 
 _HEAL_FRACTION: dict[str, float] = {"health": 0.4, "elixir": 0.7}
@@ -154,6 +157,9 @@ def _unusable_reason(item: ItemDef, tgt: Player, combat: CombatSystem) -> Option
         return f"The {item.name} only works on a Fallen Angel."
     if item.key == "lucid" and isinstance(tgt, FallenAngel) and tgt.lucidity >= 100.0:
         return f"{tgt.name}'s mind is already clear."
+    if item.key == "disruptor" and isinstance(tgt, FallenAngel):
+        if int(tgt.v51.halo_stability) >= 100 and tgt.v51.override_active is None:
+            return f"{tgt.name}'s Oathbound Halo is already stabilized."
     return None
 
 
@@ -225,6 +231,11 @@ def apply_item(inv: Inventory, item: ItemDef, user: Player, target: Optional[Bas
     elif item.key == "lucid" and isinstance(tgt, FallenAngel):
         tgt.lucidity = max(tgt.lucidity, min(100.0, tgt.lucidity + 50))
         combat.log(f"{tgt.name}'s mind clears.", Pal.CYAN)
+    elif item.key == "disruptor" and isinstance(tgt, FallenAngel):
+        tgt.v51.halo_stability = 100
+        tgt.v51.override_active = None
+        tgt.v51.override_turns = 0
+        combat.log(f"{tgt.name} drinks the Command Disruptor — Oathbound Halo stabilized (100%)!", Pal.CYAN)
     return True
 
 

@@ -1292,20 +1292,23 @@ def _pure_synth_pcm(sr: int, channels: int, dur: float, f0: float, f1: float,
     phase = 0.0
     r = rng if rng is not None else random.Random(int(f0 * 13 + dur * 1000))
     tau = max(0.015, decay)
-    att_n = max(1, int(0.01 * sr))
-    rel_n = max(1, int(0.025 * sr))
+    att_n = max(1, int(0.012 * sr))
+    rel_n = max(1, int(0.03 * sr))
+    norm = 1.0 / max(1.0, 1.0 + abs(harm))
+    lp_noise = 0.0
     for i in range(n):
         t = i / sr
         prog = i / max(1, n - 1)
         freq = f0 + (f1 - f0) * prog
         phase += TWO_PI * freq / sr
-        tone = math.sin(phase) + harm * math.sin(2.0 * phase)
+        tone = (math.sin(phase) + harm * math.sin(2.0 * phase)) * norm
         if noise > 0.0:
-            tone = tone * (1.0 - noise) + (r.random() * 2.0 - 1.0) * noise
+            lp_noise = lp_noise * 0.68 + (r.random() * 2.0 - 1.0) * 0.32
+            tone = tone * (1.0 - noise) + lp_noise * noise
         env = min(1.0, i / att_n) * math.exp(-t / tau)
         if i >= n - rel_n:
             env *= max(0.0, (n - 1 - i) / rel_n)
-        s = max(-32767, min(32767, int(tone * env * amp * 32767)))
+        s = max(-32767, min(32767, int(tone * env * amp * 28000)))
         if channels == 2:
             buf[i * 2] = s
             buf[i * 2 + 1] = s

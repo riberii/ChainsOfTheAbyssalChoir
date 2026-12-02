@@ -27,6 +27,7 @@ from __future__ import annotations
 import itertools
 import math
 import random
+import sys
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Optional, Sequence
@@ -802,8 +803,9 @@ class Atmosphere:
 LW, LH = 480, 420           # sprite layer size in 1x units
 OX, OY = 240, 390           # position of the feet-centre inside the layer
 SS = 2                      # supersampling factor
-SPRITE_INTERVAL = 1.0 / 30.0
-ART_SPRITE_INTERVAL = 1.0 / 12.0   # illustrated standees only repaint (for chain/rune shimmer) while restrained
+_IS_WEB = sys.platform == "emscripten"
+SPRITE_INTERVAL = 0.25 if _IS_WEB else (1.0 / 30.0)
+ART_SPRITE_INTERVAL = 0.75 if _IS_WEB else (1.0 / 12.0)   # illustrated standees cache heavily in WASM
 LASH: Color = (34, 20, 48)
 FLOOR_ANCHOR_X = 150.0      # where wrist chains are bolted to the floor
 ANKLE_ANCHOR_X = 46.0
@@ -2501,7 +2503,7 @@ class Renderer:
                  on_struggle: Optional[Callable[[HoverTarget], None]] = None, bloom: bool = True, seed: int = 7) -> None:
         self.w, self.h = size
         self.floor_y = floor_y if floor_y is not None else int(self.h * 0.62)
-        self.atmo = Atmosphere(self.w, self.h, self.floor_y, seed)
+        self.atmo = Atmosphere(self.w, self.h, self.floor_y, seed, ember_count=22 if _IS_WEB else 96)
         self.on_struggle = on_struggle
         self.bloom_enabled = bloom
         self.time = 0.0

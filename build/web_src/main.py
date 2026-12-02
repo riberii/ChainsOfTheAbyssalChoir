@@ -2322,7 +2322,7 @@ class Painter:
 class GameApp:
     def __init__(self, seed: Optional[int] = None, max_frames: int = 0) -> None:
         if IS_WEB:
-            pygame.mixer.pre_init(22050, -16, 2, 1024)
+            pygame.mixer.pre_init(44100, -16, 2, 2048)
         else:
             pygame.mixer.pre_init(44100, -16, 2, 512)
         pygame.init()
@@ -2375,7 +2375,7 @@ class GameApp:
             self.audio = _SilentAudio()
         self._apply_audio_settings()
         self._visual_restraint_map: dict[tuple[int, RestraintKind], PlayerRestraint] = {}
-        self.renderer = AAARenderer((W, H), on_struggle=self._on_struggle_target)
+        self.renderer = AAARenderer((W, H), on_struggle=self._on_struggle_target, bloom=not IS_WEB)
         # Illustrated art layer (R2). Every lookup is fail-soft: with no Assets/Art folder the procedural look is used.
         self.assets = AssetManager()
         self.assets.reduced_motion = bool(self.settings.get("reduced_motion", False))
@@ -4532,7 +4532,7 @@ class GameApp:
     # ---- main loop --------------------------------------------------------------------------------
     def run(self) -> None:
         while self.running:
-            dt = min(self.clock.tick(FPS) / 1000.0, 0.05)
+            dt = min(self.clock.tick(30 if IS_WEB else FPS) / 1000.0, 0.05)
             for event in pygame.event.get():
                 self.handle_event(event)
             self.update(dt)
@@ -4545,7 +4545,7 @@ class GameApp:
     async def run_async(self) -> None:
         """Async frame loop required by pygbag / Emscripten browsers."""
         while self.running:
-            dt = min(self.clock.tick(FPS) / 1000.0, 0.05)
+            dt = min(self.clock.tick(30 if IS_WEB else FPS) / 1000.0, 0.05)
             for event in pygame.event.get():
                 self.handle_event(event)
             self.update(dt)

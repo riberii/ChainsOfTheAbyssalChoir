@@ -623,6 +623,7 @@ class GameState:
         if self.has_angel:
             self.inventory.add("cutters")
             self.inventory.add("lucid")
+            self.inventory.add("disruptor", 2)
 
     def spawn_encounter(self) -> str:
         """Advance to the next stage, build its enemies and return the intro text."""

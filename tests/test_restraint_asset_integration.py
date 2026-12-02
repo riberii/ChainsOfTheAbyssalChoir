@@ -413,6 +413,35 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         ca._enemy_remote_control(st_a.enemies[0])
         self.assertTrue(bool(ca._last_remote_ctrl))
 
+    def test_oathbound_halo_starts_at_zero_and_command_disruptor_stabilizes(self) -> None:
+        from systems.inventory_system import ITEMS, Shop, apply_item
+        import random
+
+        st_w = GameState(seed=61)
+        st_w.new_run([PlayerConfig("Garrick", PlayerClass.WARRIOR)], "Normal", endless=False)
+        self.assertEqual(st_w.inventory.count("disruptor"), 0)
+        shop_w = Shop(random.Random(1), st_w.players)
+        self.assertNotIn("disruptor", {it.key for it, _ in shop_w.stock})
+
+        st = GameState(seed=62)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        angel = st.players[0]
+        self.assertEqual(angel.v51.halo_stability, 0)
+        self.assertEqual(st.inventory.count("disruptor"), 2)
+        shop_a = Shop(random.Random(1), st.players)
+        self.assertIn("disruptor", {it.key for it, _ in shop_a.stock})
+
+        st.spawn_encounter()
+        c = CombatSystem(st)
+        angel.v51.override_active = "invert"
+        angel.v51.override_turns = 2
+        self.assertTrue(apply_item(st.inventory, ITEMS["disruptor"], angel, angel, True, c))
+        self.assertEqual(st.inventory.count("disruptor"), 1)
+        self.assertEqual(angel.v51.halo_stability, 100)
+        self.assertIsNone(angel.v51.override_active)
+        # Cannot waste when already at 100% and no override active
+        self.assertFalse(apply_item(st.inventory, ITEMS["disruptor"], angel, angel, True, c))
+
 
 if __name__ == "__main__":
     unittest.main()

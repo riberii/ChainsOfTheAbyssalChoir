@@ -287,7 +287,7 @@ function show_infobox() {
 
     <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
 
-<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;background:#08040e;}#canvas,canvas.emscripten{touch-action:none;max-width:100vw !important;max-height:100vh !important;width:min(100vw,calc(100vh * 16 / 9)) !important;height:min(100vh,calc(100vw * 9 / 16)) !important;object-fit:contain !important;}</style>
+<style>html,body{margin:0 !important;padding:0 !important;width:100% !important;height:100% !important;overflow:hidden !important;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;background:#08040e !important;}#canvas,canvas.emscripten{position:fixed !important;inset:0 !important;margin:auto !important;touch-action:none;max-width:100vw !important;max-height:100vh !important;width:min(100vw,calc(100vh * 16 / 9)) !important;height:min(100vh,calc(100vw * 9 / 16)) !important;object-fit:contain !important;display:block !important;}#fs-btn{position:fixed;right:12px;bottom:12px;z-index:9999;background:rgba(18,12,32,0.82);color:#e8dcf8;border:1px solid #9e7ad8;border-radius:6px;padding:6px 11px;font:12px sans-serif;cursor:pointer;opacity:0.75;transition:opacity 0.2s;}#fs-btn:hover{opacity:1.0;}</style>
 </head>
 
 <body>
@@ -436,5 +436,6 @@ frameborder="1"
 
     </script>
 
+<button id="fs-btn" type="button" title="Toggle Fullscreen">&#x26F6; Fullscreen</button><script>(function(){var b=document.getElementById('fs-btn');if(!b)return;function sync(){b.style.display=document.fullscreenElement?'none':'block';}b.addEventListener('click',function(e){e.stopPropagation();var el=document.documentElement;if(el.requestFullscreen){el.requestFullscreen().catch(function(){});}});document.addEventListener('fullscreenchange',sync);sync();})();</script>
 </body>
 </html>

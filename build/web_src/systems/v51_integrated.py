@@ -50,7 +50,7 @@ class V51DeviceState:
         self.challenges = {name: Challenge() for name in self.DEVICE_NAMES}
         self.feather_stage = 0  # 0..5
         self.feather_shed_turns = 0
-        self.halo_stability = 100
+        self.halo_stability = 0
         self.override_cooldown = 0
         self.override_history: list[str] = []
         self.override_active: str | None = None
@@ -66,7 +66,7 @@ class V51DeviceState:
         self.challenges = {name: Challenge() for name in self.DEVICE_NAMES}
         self.feather_stage = 0
         self.feather_shed_turns = 0
-        self.halo_stability = 100
+        self.halo_stability = 0
         self.override_cooldown = 0
         self.override_history.clear()
         self.override_active = None
