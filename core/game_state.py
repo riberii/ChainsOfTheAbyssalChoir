@@ -639,6 +639,14 @@ class GameState:
             self._wave_template_stage(self.stage), len(self.players), self._wave_difficulty(), self.rng,
             boss_ordinal=boss_ordinal,
         )
+        # Early-floor grace for solo Fallen Angel so Stages 1-2 are survivable while bound
+        if len(self.players) == 1 and self.has_angel and self.stage <= 2:
+            hp_mult = 0.60 if self.stage == 1 else 0.72
+            atk_mult = 0.75 if self.stage == 1 else 0.85
+            for foe in self.enemies:
+                foe.max_hp = max(28, int(round(foe.max_hp * hp_mult)))
+                foe.hp = foe.max_hp
+                foe.base_attack = max(5, int(round(foe.base_attack * atk_mult)))
         self.queue = TurnQueue()
         text = self._stage_intro(self.stage)
         if self.is_boss_stage(self.stage):

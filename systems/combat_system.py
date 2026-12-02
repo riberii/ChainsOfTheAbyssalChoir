@@ -943,6 +943,9 @@ class CombatSystem:
         if self._remote_ctrl_round != self.round_no:
             self._remote_ctrl_round = self.round_no
             self._remote_ctrl_uses = 0
+        # Solo Angel early-floor breather: only fire Remote AI on even rounds during Stages 1-2
+        if len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 2 and self.round_no > 1 and (self.round_no % 2 != 0):
+            return
         max_uses = 2 if self._phase_of(foe) >= 2 else 1
         if self._remote_ctrl_uses >= max_uses:
             return
@@ -991,8 +994,8 @@ class CombatSystem:
                 self._sync_restraints(foe)
                 return
 
-        # Priority 2: Overclock unstabilized Core when close to critical / overload
-        if angel.dev.charge >= 65 and not angel.dev.stabilized:
+        # Priority 2: Overclock unstabilized Core when close to critical / overload (skip on Stages 1-2 solo)
+        if angel.dev.charge >= 65 and not angel.dev.stabilized and not (len(self.players_alive()) == 1 and getattr(self.state, "stage", 1) <= 2):
             self._last_remote_ctrl = f"{foe.name} -> Core Overclock (+22%)"
             self.alert("REMOTE CORE OVERCLOCK!", Pal.RED)
             self.log(f"[REMOTE AI] {foe.name} triggers Disruptor Core Overclock (+22%)!", Pal.RED)

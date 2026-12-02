@@ -442,6 +442,24 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         # Cannot waste when already at 100% and no override active
         self.assertFalse(apply_item(st.inventory, ITEMS["disruptor"], angel, angel, True, c))
 
+    def test_solo_angel_early_stages_1_and_2_have_winnable_enemy_tuning(self) -> None:
+        st_solo = GameState(seed=71)
+        st_solo.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st_solo.spawn_encounter()
+        hp_s1 = sum(e.max_hp for e in st_solo.enemies)
+
+        st_war = GameState(seed=71)
+        st_war.new_run([PlayerConfig("Garrick", PlayerClass.WARRIOR)], "Normal", endless=False)
+        st_war.spawn_encounter()
+        hp_w1 = sum(e.max_hp for e in st_war.enemies)
+        self.assertLess(hp_s1, hp_w1, "Solo Angel Stage 1 enemies should be lighter than baseline")
+
+        st_solo.spawn_encounter()  # Stage 2
+        hp_s2 = sum(e.max_hp for e in st_solo.enemies)
+        st_war.spawn_encounter()
+        hp_w2 = sum(e.max_hp for e in st_war.enemies)
+        self.assertLess(hp_s2, hp_w2, "Solo Angel Stage 2 enemies should be lighter than baseline")
+
 
 if __name__ == "__main__":
     unittest.main()
