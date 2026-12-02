@@ -429,32 +429,32 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
     stab = int(v51.get("halo_stability", 100))
 
 ANGEL_HD_ANCHORS: dict[str, dict[str, Any]] = {
-    # Hands clasped standing stance (default balanced silhouette, zero T-pose)
+    # Standing crystal-wave stance (pose_calm.png 431x700)
     "pose_calm": {
-        "mouth": (0.502, 0.180), "eyes": ((0.460, 0.148), (0.545, 0.148)),
-        "neck": (0.502, 0.215), "torso": (0.502, 0.310), "waist": (0.502, 0.400),
-        "halo": (0.502, 0.045),
-        "wrist_l": (0.365, 0.320), "wrist_r": (0.610, 0.340),
-        "feet": ((0.455, 0.905), (0.560, 0.905)),
-        "shoulder_l": (0.365, 0.240), "shoulder_r": (0.635, 0.240),
+        "mouth": (0.520, 0.118), "eyes": ((0.485, 0.095), (0.555, 0.095)),
+        "neck": (0.505, 0.150), "torso": (0.535, 0.245), "waist": (0.550, 0.340),
+        "halo": (0.495, 0.032),
+        "wrist_l": (0.275, 0.565), "wrist_r": (0.585, 0.145),
+        "feet": ((0.460, 0.925), (0.560, 0.925)),
+        "shoulder_l": (0.370, 0.195), "shoulder_r": (0.640, 0.195),
     },
-    # Relaxed upright armored stance (active core/battle stance)
+    # Upright clasped-hands stance with white-violet wings (pose_idle.png 423x700)
     "pose_idle": {
-        "mouth": (0.480, 0.174), "eyes": ((0.445, 0.145), (0.515, 0.145)),
-        "neck": (0.480, 0.210), "torso": (0.480, 0.305), "waist": (0.480, 0.385),
-        "halo": (0.480, 0.045),
-        "wrist_l": (0.265, 0.435), "wrist_r": (0.690, 0.405),
-        "feet": ((0.420, 0.905), (0.610, 0.905)),
-        "shoulder_l": (0.320, 0.240), "shoulder_r": (0.640, 0.240),
+        "mouth": (0.535, 0.138), "eyes": ((0.500, 0.114), (0.570, 0.114)),
+        "neck": (0.520, 0.172), "torso": (0.565, 0.265), "waist": (0.575, 0.345),
+        "halo": (0.530, 0.042),
+        "wrist_l": (0.515, 0.355), "wrist_r": (0.625, 0.370),
+        "feet": ((0.490, 0.935), (0.590, 0.935)),
+        "shoulder_l": (0.400, 0.205), "shoulder_r": (0.670, 0.205),
     },
-    # Burdened kneel pose when heavily bound, pinned, or crystalline-burdened
+    # Wide winged battle/restrained stance (pose_restrained.png 467x700)
     "pose_restrained": {
-        "mouth": (0.540, 0.295), "eyes": ((0.505, 0.260), (0.575, 0.260)),
-        "neck": (0.535, 0.335), "torso": (0.530, 0.430), "waist": (0.530, 0.505),
-        "halo": (0.530, 0.085),
-        "wrist_l": (0.355, 0.435), "wrist_r": (0.675, 0.495),
-        "feet": ((0.435, 0.880), (0.580, 0.920)),
-        "shoulder_l": (0.390, 0.365), "shoulder_r": (0.660, 0.365),
+        "mouth": (0.515, 0.172), "eyes": ((0.482, 0.146), (0.552, 0.146)),
+        "neck": (0.510, 0.202), "torso": (0.545, 0.295), "waist": (0.555, 0.385),
+        "halo": (0.505, 0.055),
+        "wrist_l": (0.305, 0.305), "wrist_r": (0.785, 0.450),
+        "feet": ((0.305, 0.935), (0.735, 0.930)),
+        "shoulder_l": (0.390, 0.235), "shoulder_r": (0.675, 0.235),
     },
 }
 
@@ -510,29 +510,33 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
         pillar = _art_piece(assets, "fx", "halo_pillar", (int(W * 1.1), int(H * 0.98)))
         _blit_fit(layer, pillar, ox, top + H * 0.50, W * 1.10, H * 0.96)
 
-    # Device 2: Halo-Tails & Wings behind shoulder blades (scales through 999x -> SPIKED -> CRYSTALLINE)
+    # Device 2: Halo-Tails & Wings behind shoulder blades (pose_idle/pose_restrained already have built-in wings)
     sh_y = top + H * ((a["shoulder_l"][1] + a["shoulder_r"][1]) * 0.5)
     tail_form = str(dev_ctx.get("tail_form", "NORMAL") or "NORMAL")
+    has_builtin_wings = bool(dev_ctx.get("builtin_wings"))
     if tail_form == "CRYSTALLINE":
-        wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.44)))
+        if not has_builtin_wings:
+            wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.44)))
+            _blit_fit(layer, wing_im, ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
         _blit_glow_fx(layer, _art_piece(assets, "wings", "wings_energy", (int(W * 1.25), int(H * 0.44))),
                       ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
         crys_im = _art_piece(assets, "fx", "fx_crystal_cluster_hd", (int(W * 0.72), int(H * 0.36)))
         _blit_glow_fx(layer, crys_im, ox, top + H * 0.55, W * 0.72, H * 0.34)
         burst_im = _art_piece(assets, "fx", "fx_crystal_burst_hd", (int(W * 0.85), int(H * 0.30)))
         _blit_glow_fx(layer, burst_im, ox, top + H * 0.46, W * 0.82, H * 0.28)
-    elif tail_form == "SPIKED" or "shadow_thorn_vines" in live_kinds or "wing_bar" in live_kinds:
-        wing_im = _art_piece(assets, "wings", "wings_barbed", (int(W * 1.25), int(H * 0.42)))
-    elif awakened or core_charge >= 70:
-        wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.42)))
-        _blit_glow_fx(layer, _art_piece(assets, "wings", "wings_energy", (int(W * 1.25), int(H * 0.42))),
-                      ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
-    elif feather_stage >= 3 or tail_mass >= 8:
-        wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.42)))
-    else:
-        wing_im = (_art_piece(assets, "Characters/FallenAngel/Feathers", "wings_hd", (int(W * 1.24), int(H * 0.44)))
-                   or _art_piece(assets, "wings", "wings_folded", (int(W * 1.22), int(H * 0.40))))
-    _blit_fit(layer, wing_im, ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
+    elif not has_builtin_wings:
+        if tail_form == "SPIKED" or "shadow_thorn_vines" in live_kinds or "wing_bar" in live_kinds:
+            wing_im = _art_piece(assets, "wings", "wings_barbed", (int(W * 1.25), int(H * 0.42)))
+        elif awakened or core_charge >= 70:
+            wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.42)))
+            _blit_glow_fx(layer, _art_piece(assets, "wings", "wings_energy", (int(W * 1.25), int(H * 0.42))),
+                          ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
+        elif feather_stage >= 3 or tail_mass >= 8:
+            wing_im = _art_piece(assets, "wings", "wings_spread", (int(W * 1.25), int(H * 0.42)))
+        else:
+            wing_im = (_art_piece(assets, "Characters/FallenAngel/Feathers", "wings_hd", (int(W * 1.24), int(H * 0.44)))
+                       or _art_piece(assets, "wings", "wings_folded", (int(W * 1.22), int(H * 0.40))))
+        _blit_fit(layer, wing_im, ox, sh_y + H * 0.04, W * 1.22, H * 0.40)
 
     # Feather growth accents when V5.1 feather stage > 0 or tails grown; crimson aura if shredding (F4+)
     if feather_stage >= 4:
@@ -617,6 +621,7 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
     _aura(layer, ox, feet_y - H * 0.50, W * 0.62, H * 0.52, acol, 120 + int(70 * strain))
     _aura(layer, ox, feet_y - 4, W * 0.55, W * 0.10, aura, 150)       # floor pool
     if key == "fallen_angel":
+        dev_ctx = dict(dev_ctx, builtin_wings=pose_name in ("pose_idle", "pose_restrained"))
         _paint_angel_back_devices(assets, layer, ox, feet_y, W, H, anc, live_kinds, dev_ctx, t)
     layer.blit(_faded_bottom(fig, 0.16 if key == 'kitsune' else 0.07), (int(ox - W / 2), int(feet_y - H)))
     # --- restraints & active equipment overlays -----------------------------------------------------------
@@ -653,40 +658,54 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
             _rune_cuff(layer, wxl, wyl, W * 0.055, ratio, t, 0.0)
             wxr, wyr = _pt(ox, top, W, H, anc["wrist_r"])
             _rune_cuff(layer, wxr, wyr, W * 0.055, ratio, t, 1.7)
-            cuff_im = _art_piece(assets, "restraints", "manacles", (int(W * 0.22), int(H * 0.08)))
+            cuff_im = _art_piece(assets, "restraints", "manacles", (int(W * 0.28), int(H * 0.10)))
             if cuff_im is not None:
-                _blit_fit(layer, cuff_im, wxl, wyl, W * 0.16, H * 0.065, shake, t)
-                _blit_fit(layer, cuff_im, wxr, wyr, W * 0.16, H * 0.065, shake, t)
+                cw, ch_im = cuff_im.get_size()
+                if cw > ch_im * 1.35:
+                    left_cuff = cuff_im.subsurface(pygame.Rect(0, 0, cw // 2, ch_im))
+                    right_cuff = cuff_im.subsurface(pygame.Rect(cw - cw // 2, 0, cw // 2, ch_im))
+                    _blit_fit(layer, left_cuff, wxl, wyl, W * 0.13, H * 0.065, shake, t)
+                    _blit_fit(layer, right_cuff, wxr, wyr, W * 0.13, H * 0.065, shake, t)
+                else:
+                    _blit_fit(layer, cuff_im, wxl, wyl, W * 0.14, H * 0.065, shake, t)
+                    _blit_fit(layer, cuff_im, wxr, wyr, W * 0.14, H * 0.065, shake, t)
             _floor_seal(layer, ox, feet_y - 3, W * 0.5, ratio, t)
         elif kv == "shadow_thorn_vines":
             _wing_thorns(layer, ox, top, W, H, anc, ratio, shake, t)
         elif kv == "iron_gag":
-            gag_im = _art_piece(assets, "restraints", "iron_gag", (int(W * 0.18), int(H * 0.08)))
+            gag_im = _art_piece(assets, "restraints", "iron_gag", (int(W * 0.14), int(H * 0.055)))
             if gag_im is not None:
                 mx, my = _pt(ox, top, W, H, anc["mouth"])
-                _blit_fit(layer, gag_im, mx, my, W * 0.17, H * 0.075, shake, t)
+                _blit_fit(layer, gag_im, mx, my, W * 0.13, H * 0.05, shake, t)
             else:
                 _gag(layer, ox, top, W, H, anc, ratio, shake, t)
         elif kv == "blindfold":
-            bf_im = _art_piece(assets, "restraints", "blindfold", (int(W * 0.20), int(H * 0.08)))
+            bf_im = _art_piece(assets, "restraints", "blindfold", (int(W * 0.18), int(H * 0.06)))
             if bf_im is not None:
                 (e1x, e1y), (e2x, e2y) = (_pt(ox, top, W, H, e) for e in anc["eyes"])
-                _blit_fit(layer, bf_im, (e1x + e2x) * 0.5, (e1y + e2y) * 0.5, W * 0.20, H * 0.075, shake, t)
+                _blit_fit(layer, bf_im, (e1x + e2x) * 0.5, (e1y + e2y) * 0.5, W * 0.17, H * 0.055, shake, t)
             else:
                 _blindfold(layer, ox, top, W, H, anc, ratio, shake, t)
         elif kv == "spiked_sabatons":
-            sab_im = _art_piece(assets, "restraints", "spiked_sabatons", (int(W * 0.34), int(H * 0.18)))
+            sab_im = _art_piece(assets, "restraints", "spiked_sabatons", (int(W * 0.34), int(H * 0.22)))
             if sab_im is not None:
                 f1, f2 = (_pt(ox, top, W, H, f) for f in anc["feet"])
-                _blit_fit(layer, sab_im, (f1[0] + f2[0]) * 0.5, (f1[1] + f2[1]) * 0.5 - H * 0.025, W * 0.34, H * 0.17, shake, t)
+                sw_im, sh_im = sab_im.get_size()
+                if abs(f1[0] - f2[0]) > W * 0.20 and sw_im >= 16:
+                    left_boot = sab_im.subsurface(pygame.Rect(0, 0, sw_im // 2, sh_im))
+                    right_boot = sab_im.subsurface(pygame.Rect(sw_im - sw_im // 2, 0, sw_im // 2, sh_im))
+                    _blit_fit(layer, left_boot, f1[0], f1[1] - H * 0.06, W * 0.17, H * 0.18, shake, t)
+                    _blit_fit(layer, right_boot, f2[0], f2[1] - H * 0.06, W * 0.17, H * 0.18, shake, t)
+                else:
+                    _blit_fit(layer, sab_im, (f1[0] + f2[0]) * 0.5, (f1[1] + f2[1]) * 0.5 - H * 0.05, W * 0.28, H * 0.19, shake, t)
             else:
                 _sabatons(layer, ox, top, W, H, anc, ratio, shake, t)
         elif kv == "obedience_collar":
-            nx, ny = _pt(ox, top, W, H, anc.get("neck", (0.535, 0.246)))
+            nx, ny = _pt(ox, top, W, H, anc.get("neck", (0.505, 0.150)))
             if core_charge >= 70:
-                _aura(layer, nx, ny, W * 0.11, H * 0.045, (186, 110, 255), 140)
+                _aura(layer, nx, ny, W * 0.09, H * 0.035, (186, 110, 255), 140)
             col_im = _collar_art(assets, core_charge, ratio, shake)
-            _blit_fit(layer, col_im, nx, ny, W * 0.18, H * 0.085, shake, t)
+            _blit_fit(layer, col_im, nx, ny, W * 0.15, H * 0.055, shake, t)
         elif kv == "cords":
             wx, wy = _pt(ox, top, W, H, anc.get("waist", (0.515, 0.440)))
             cord_im = _art_piece(assets, "restraints", "cords", (int(W * 0.32), int(H * 0.09)))

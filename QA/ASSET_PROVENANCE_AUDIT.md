@@ -6,7 +6,7 @@
 
 ## Summary
 
-- Files under `Assets/`: **300** (35.3 MiB, 36,979,357 bytes).
+- Files under `Assets/`: **300** (37.2 MiB, 39,001,999 bytes).
 - Media files with UNKNOWN licence: **297**.
 - By extension: `.gif` 12, `.jpg` 18, `.json` 1, `.md` 3, `.png` 262, `.wav` 4.
 - Art files not listed in `Assets/Art/ART_SOURCES.json`: **19** (`Assets/Art/backgrounds/abyssal_choir_portal.jpg`, `Assets/Art/devices/AethericHarness/arc_frame_0.png`, `Assets/Art/devices/AethericHarness/arc_frame_1.png`, `Assets/Art/devices/CelestialTether/tether_chain_hd.png`, `Assets/Art/devices/CelestialTether/tether_whip.png`, `Assets/Art/devices/CompressionBelt/belt_chain_hd.png`, `Assets/Art/devices/EquilibriumPlates/plate_disc_hd.png`, `Assets/Art/devices/OathboundCirclet/halo_crown_0.png`, `Assets/Art/devices/OathboundCirclet/halo_crown_1.png`, `Assets/Art/devices/OathboundCirclet/halo_crown_cracked.png`, `Assets/Art/devices/SeraphicLattice/lattice_ring_0.png`, `Assets/Art/devices/SeraphicLattice/lattice_ring_1.png`, `Assets/Art/devices/SeraphicLattice/lattice_wheel_hd.png`, `Assets/Art/overhaul/angel_guardian_concept.png`, `Assets/Art/overhaul/cathedral_environment_concept.png`, `Assets/Art/overhaul/v5_device_and_vfx_asset_sheet.png`, `Assets/Art/overhaul/v5_game_feature_board.png`, `Assets/Art/portraits/angelic_guardian_hd.png`, `Assets/Art/portraits/kitsune.png`).
@@ -69,16 +69,16 @@
 | `Assets/Art/Characters/FallenAngel/Feathers/wings_hd.png` | 43,712 | `750edaa3c4d9` | cut from board "media_1796118530624_5b219b8f.jpg" box=[4, 310, 240, 468] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_awakened.png` | 153,778 | `e3ae42b5c4be` | cut from board "media_1796118530624_5b219b8f.jpg" box=[602, 462, 930, 666] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_back.png` | 83,860 | `11b7445b3340` | cut from board "media_1796118530624_5b219b8f.jpg" box=[380, 462, 600, 654] | UNKNOWN |
-| `Assets/Art/Characters/FallenAngel/pose_calm.png` | 91,273 | `70d309e1bc6c` | cut from board "media_1796118530624_5b219b8f.jpg" box=[388, 10, 566, 304] | UNKNOWN |
+| `Assets/Art/Characters/FallenAngel/pose_calm.png` | 517,871 | `cc2a15bca4cc` | cut from board "media_1796118530624_5b219b8f.jpg" box=[388, 10, 566, 304] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_cast.png` | 133,686 | `97aadf0180d5` | cut from board "media_1796118530624_5b219b8f.jpg" box=[576, 8, 816, 304] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_combat_cast.png` | 119,566 | `c62737b0e055` | cut from board "media_1796118537341_827e8374.jpg" box=[354, 6, 560, 260] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_combat_guard.png` | 77,412 | `daeb52a94e0d` | cut from board "media_1796118537341_827e8374.jpg" box=[556, 8, 702, 260] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_combat_idle.png` | 118,210 | `1cf49cf329f4` | cut from board "media_1796118537341_827e8374.jpg" box=[2, 4, 212, 260] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_combat_stride.png` | 77,745 | `ecb92adeff22` | cut from board "media_1796118537341_827e8374.jpg" box=[210, 6, 354, 260] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_combat_unleash.png` | 203,404 | `c33ba7a4e74f` | cut from board "media_1796118537341_827e8374.jpg" box=[694, 0, 1020, 268] | UNKNOWN |
-| `Assets/Art/Characters/FallenAngel/pose_idle.png` | 124,102 | `1fe82871d5db` | cut from board "media_1796118530624_5b219b8f.jpg" box=[2, 6, 232, 304] | UNKNOWN |
+| `Assets/Art/Characters/FallenAngel/pose_idle.png` | 552,245 | `bc5052ef17d4` | cut from board "media_1796118530624_5b219b8f.jpg" box=[2, 6, 232, 304] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_kneel.png` | 47,414 | `0af995c978aa` | cut from board "media_1796118530624_5b219b8f.jpg" box=[224, 466, 378, 652] | UNKNOWN |
-| `Assets/Art/Characters/FallenAngel/pose_restrained.png` | 77,327 | `df7819763995` | cut from board "media_1796118530624_5b219b8f.jpg" box=[2, 468, 220, 658] | UNKNOWN |
+| `Assets/Art/Characters/FallenAngel/pose_restrained.png` | 661,996 | `a6a55c711bb4` | cut from board "media_1796118530624_5b219b8f.jpg" box=[2, 468, 220, 658] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_side.png` | 78,025 | `fc4507c80549` | cut from board "media_1796118530624_5b219b8f.jpg" box=[236, 8, 384, 304] | UNKNOWN |
 | `Assets/Art/Characters/FallenAngel/pose_turn.png` | 84,446 | `2cdc850431b6` | cut from board "media_1796118530624_5b219b8f.jpg" box=[822, 10, 996, 304] | UNKNOWN |
 | `Assets/Art/companions/snow_owl.png` | 117,165 | `cb292ff5f0b4` | cut from board "Fallen Angel Game Asset Sheet-1" box=[1098, 398, 1204, 478] | UNKNOWN |
@@ -185,16 +185,16 @@
 | `Assets/Art/portraits/vampire.png` | 98,788 | `240820867982` | cut from board "Dark Fantasy Anime Game Asset Showcase-9" box=[660, 38, 766, 144] | UNKNOWN |
 | `Assets/Art/portraits/warrior.png` | 118,098 | `16ce6b6019fa` | cut from board "Dark Fantasy Anime Game Asset Showcase-9" box=[22, 38, 128, 144] | UNKNOWN |
 | `Assets/Art/portraits/witch.png` | 118,657 | `29e0bf072b00` | cut from board "Dark Fantasy Anime Game Asset Showcase-9" box=[152, 38, 262, 148] | UNKNOWN |
-| `Assets/Art/restraints/blindfold.png` | 160,709 | `c765474a2b04` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[840, 44, 1185, 306] | UNKNOWN |
+| `Assets/Art/restraints/blindfold.png` | 132,552 | `fa5530bd81e7` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[840, 44, 1185, 306] | UNKNOWN |
 | `Assets/Art/restraints/collar_states_sheet_6x1.png` | 299,973 | `d6a59ddeea8d` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[46, 845, 1084, 1018] (6 collar states (idle, tight, active, overload, cracking, shattered) arrows removed) | UNKNOWN |
 | `Assets/Art/restraints/cords.png` | 48,338 | `0445f8d72ac8` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[1282, 548, 1512, 644] | UNKNOWN |
-| `Assets/Art/restraints/crown_of_thorns.png` | 27,865 | `48d4120519b2` | cut from board "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png" box=[1082, 188, 1218, 282] | UNKNOWN |
+| `Assets/Art/restraints/crown_of_thorns.png` | 342,201 | `462937368c22` | cut from board "Angel_Wings_Halo_Feathers_VFX_Atlas_V5_1.png" box=[1082, 188, 1218, 282] | UNKNOWN |
 | `Assets/Art/restraints/gothic_chains.png` | 127,505 | `18e504f05c5e` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[678, 282, 1104, 462] | UNKNOWN |
-| `Assets/Art/restraints/iron_gag.png` | 156,123 | `5d87a48ae903` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[1176, 16, 1518, 258] | UNKNOWN |
-| `Assets/Art/restraints/manacles.png` | 252,835 | `3b7b329ecb71` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[6, 22, 492, 260] | UNKNOWN |
-| `Assets/Art/restraints/obedience_collar.png` | 194,917 | `c6b31d63eb57` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[508, 6, 836, 304] | UNKNOWN |
+| `Assets/Art/restraints/iron_gag.png` | 292,885 | `3a2270369a89` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[1176, 16, 1518, 258] | UNKNOWN |
+| `Assets/Art/restraints/manacles.png` | 276,175 | `52a84d51717c` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[6, 22, 492, 260] | UNKNOWN |
+| `Assets/Art/restraints/obedience_collar.png` | 343,278 | `696d66c4d048` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[508, 6, 836, 304] | UNKNOWN |
 | `Assets/Art/restraints/padlock.png` | 123,851 | `cfcfe2be8509` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[1106, 296, 1282, 602] | UNKNOWN |
-| `Assets/Art/restraints/spiked_sabatons.png` | 342,552 | `fbb24e96900d` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[8, 254, 428, 638] | UNKNOWN |
+| `Assets/Art/restraints/spiked_sabatons.png` | 331,142 | `35a93593c14c` | cut from board "35b5929d-799b-4768-a586-f68df9a64ae8.png" box=[8, 254, 428, 638] | UNKNOWN |
 | `Assets/Art/wings/feather_stage_0.png` | 59,677 | `082843226449` | cut from board "a_clean_high_detail_concept_art_asset_sheet_on_a.png" box=[776, 474, 1246, 734] (feather density stage 0 separated by slanted band mask) | UNKNOWN |
 | `Assets/Art/wings/feather_stage_1.png` | 96,832 | `06ff096254a1` | cut from board "a_clean_high_detail_concept_art_asset_sheet_on_a.png" box=[776, 474, 1246, 734] (feather density stage 1 separated by slanted band mask) | UNKNOWN |
 | `Assets/Art/wings/feather_stage_2.png` | 118,360 | `c4f3b657e813` | cut from board "a_clean_high_detail_concept_art_asset_sheet_on_a.png" box=[776, 474, 1246, 734] (feather density stage 2 separated by slanted band mask) | UNKNOWN |
