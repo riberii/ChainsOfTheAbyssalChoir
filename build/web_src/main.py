@@ -2439,6 +2439,7 @@ class GameApp:
         self._wardrobe_focus: str = "pet"   # "pet" | "skin"
         self._wardrobe_pet_idx: int = 0
         self._wardrobe_skin_idx: int = 0
+        self._wardrobe_pose_idx: int = 0
         self._tutorials_list = list(GENERAL_TUTORIALS) + list(CLASS_TUTORIALS.values())
         self._tutorials_idx: int = 0
         # Skill tree / meta-progression UI state
@@ -2582,17 +2583,27 @@ class GameApp:
             if action_type == "item":
                 if key == "cutters":
                     self._play_sfx("chain_clank", 0.75)
+                elif key == "disruptor":
+                    self._play_sfx("angel_disruptor", 0.85)
                 else:
                     self._play_sfx("heal" if any(word in key for word in ("tonic", "salve", "potion", "heal", "mana", "vigor", "lucid")) else "ui_confirm", 0.75)
             elif action_type == "card":
                 tags = getattr(CARDS.get(key.rstrip("+")), "tags", ()) or ()
-                if "SETUP" in tags or "WARD" in tags:
+                if key in ("chains_taut", "binding_verdict", "lucid_hymn", "halo_burst"):
+                    self._play_sfx("angel_halo", 0.82)
+                elif "SETUP" in tags or "WARD" in tags:
                     self._play_sfx("resonance_pulse", 0.8)
                 elif "STRIKE" in tags or "DETONATE" in tags:
                     self._play_sfx("slash", 0.8)
                 else:
                     self._play_sfx("magic_bolt", 0.8)
-            elif key in {"bolt", "curse", "barrier", "halo"}:
+            elif key == "halo":
+                self._play_sfx("angel_halo", 0.85)
+            elif key == "break":
+                self._play_sfx("angel_struggle", 0.80)
+            elif key in ("ventcore", "throttle", "circlet", "lattice"):
+                self._play_sfx("angel_disruptor", 0.78)
+            elif key in {"bolt", "curse", "barrier"}:
                 self._play_sfx("magic_bolt")
             elif key in {"slash", "dash", "cleave", "rend", "execute", "bash", "quick", "assassinate"}:
                 self._play_sfx("slash")
@@ -2640,6 +2651,14 @@ class GameApp:
             self._play_sfx("death", 0.8)
         elif kind in {"boss_phase", "intent"}:
             self._play_sfx("enemy_telegraph", 0.7)
+        elif kind == "alert":
+            up = str(getattr(event, "text", "") or "").upper()
+            if "WINGS SHREDDED" in up or "TEARING" in up:
+                self._play_sfx("wing_shred", 0.85)
+            elif "CRYSTALLINE" in up or "SHATTER" in up or "OVERLOAD" in up:
+                self._play_sfx("angel_crystal", 0.85)
+            elif "DISRUPTOR" in up or "STABILIZED" in up or "VENTED" in up:
+                self._play_sfx("angel_disruptor", 0.80)
         elif kind == "error":
             self._play_sfx("qte_fail", 0.45)
 
@@ -2697,7 +2716,15 @@ class GameApp:
             for ch in self.chars:
                 ch.restraints.clear()
             return
+        angel_uids: set[int] = set()
+        skin_key = str(getattr(state, "skin", "default") or "default")
+        vfx_obj = getattr(self, "vfx", None)
+        if vfx_obj is not None:
+            vfx_obj.angel_skin_color = get_skin(skin_key).halo_color
         for idx_p, (player, ch) in enumerate(zip(state.players, self.chars)):
+            if isinstance(player, FallenAngel):
+                angel_uids.add(ch.uid)
+                angel_uids.add(player.uid)
             ch.awakened = bool(getattr(player, "awakened_turns", 0))
             ch.decoy_turns = int(getattr(player, "decoy_turns", 0) or 0)
             ch.blood = max(0, min(100, int(getattr(player, "blood", 0) or 0)))
@@ -3364,7 +3391,11 @@ class GameApp:
         if key == pygame.K_ESCAPE:
             self.screen = Screen.TITLE
             return
-        # TAB or LEFT/RIGHT switches between pet and skin column
+        # TAB or LEFT/RIGHT switches between pet and skin column; SPACE cycles preview pose
+        if key == pygame.K_SPACE:
+            self._wardrobe_pose_idx = (getattr(self, "_wardrobe_pose_idx", 0) + 1) % 3
+            self._play_sfx("ui_move", 0.25)
+            return
         if key in (pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT):
             self._wardrobe_focus = "skin" if self._wardrobe_focus == "pet" else "pet"
             return
@@ -4169,13 +4200,21 @@ class GameApp:
         cv.blit(glow_add(aura_rad, sel_skin.accent_color, 2), (stage.centerx - aura_rad, 378 - aura_rad),
                 special_flags=pygame.BLEND_RGB_ADD)
         pygame.draw.ellipse(cv, sel_skin.trim_color, pygame.Rect(stage.centerx - 88, 492, 176, 20), 1)
+        pose_names = ("pose_calm", "pose_idle", "pose_restrained")
+        pose_labels = ("Calm", "Battle", "Wide Stance")
+        pidx = getattr(self, "_wardrobe_pose_idx", 0) % len(pose_names)
+        pose_name = pose_names[pidx]
         if not hasattr(self, "_wardrobe_art_cache"):
             self._wardrobe_art_cache = {}
-        spr = self._wardrobe_art_cache.get(sel_skin.key)
+        cache_k = (sel_skin.key, pose_name)
+        spr = self._wardrobe_art_cache.get(cache_k)
         if spr is None:
-            spr = art_sprite.paint_art_sprite(assets, "fallen_angel", 0.28, [], 0.0, skin_key=sel_skin.key)
+            spr = art_sprite.paint_art_sprite(assets, "fallen_angel", 0.28, [], 0.0,
+                                            device_state={"v51": {"calibration": [3, 3, 3]}},
+                                            skin_key=sel_skin.key, force_pose=pose_name)
             if spr is not None:
-                self._wardrobe_art_cache[sel_skin.key] = spr
+                self._wardrobe_art_cache[cache_k] = spr
+        draw_text(cv, p.f["tiny"], f"Pose: {pose_labels[pidx]} [SPACE]", (stage_bg.right - 8, stage_bg.y + 6), MUTED, "topright", shadow=False)
         bob = math.sin(p.t * 2.2) * 3.0
         if spr is not None:
             cv.blit(spr.surf, (int(stage.centerx - spr.ox), int(516 - spr.oy - bob)))
@@ -4210,20 +4249,22 @@ class GameApp:
         skin_focus = self._wardrobe_focus == "skin"
         panel(cv, pygame.Rect(882, 185, 356, 460), accent=GOLD if skin_focus else MUTED, alpha=232)
         draw_text(cv, p.f["mid"], "ATTIRE / PALETTES", (1060, 198), GOLD if skin_focus else MUTED, "center")
+        row_step = min(80, 396 // max(1, len(self._skins_list)))
+        row_h = row_step - 10
         for i, skin in enumerate(self._skins_list):
-            y = 242 + i * 82
+            y = 240 + i * row_step
             sel = i == self._wardrobe_skin_idx
             c_col = GOLD if sel else (BONE if skin_focus else DIM)
             bg = (48, 30, 68) if sel else (26, 18, 38)
-            box = pygame.Rect(896, y - 4, 328, 70)
+            box = pygame.Rect(896, y - 4, 328, row_h)
             pygame.draw.rect(cv, bg, box, border_radius=6)
             pygame.draw.rect(cv, skin.accent_color if sel else (58, 42, 80), box, 2 if sel else 1, border_radius=6)
             pygame.draw.rect(cv, skin.accent_color, pygame.Rect(908, y + 6, 18, 18), border_radius=3)
             pygame.draw.rect(cv, skin.trim_color,   pygame.Rect(932, y + 6, 18, 18), border_radius=3)
-            draw_text(cv, p.f["small"], skin.name, (958, y + 4), c_col)
-            draw_text(cv, p.f["tiny"], skin.title, (958, y + 24), MUTED)
-            draw_text(cv, p.f["tiny"], fit_text(p.f["tiny"], skin.desc, 255), (958, y + 42), DIM)
-        p.hint(cv, "[TAB / LEFT / RIGHT] switch column   [UP/DOWN] select   [ESC] return to title")
+            draw_text(cv, p.f["small"], skin.name, (958, y + 2), c_col)
+            draw_text(cv, p.f["tiny"], skin.title, (958, y + 21), MUTED)
+            draw_text(cv, p.f["tiny"], fit_text(p.f["tiny"], skin.desc, 255), (958, y + 38), DIM)
+        p.hint(cv, "[TAB / LEFT / RIGHT] switch   [UP/DOWN] select   [SPACE] pose   [ESC] back")
 
     def _draw_tutorials(self, cv: pygame.Surface) -> None:
         p = self.painter

@@ -762,68 +762,144 @@ def _breath_noise(rng, n: int, sr: int, lo: float, hi: float):
 
 
 def _angel_formant(sr: int, t, f0_arr, f1: float, f2: float):
-    """Synthesise an expressive soprano-alto vowel formant pulse (non-verbal vocal gasp/sigh/effort)."""
+    """Bandpass-shaped soprano vocal pulse with warm harmonic overtones & zero DC offset."""
     phase = TWO_PI * np.cumsum(f0_arr) / sr
-    glottal = np.sin(phase) + 0.55 * np.sin(2.0 * phase) + 0.30 * np.sin(3.0 * phase)
-    form1 = np.sin(TWO_PI * f1 * t) * 0.45
-    form2 = np.sin(TWO_PI * f2 * t) * 0.25
-    return glottal * (0.62 + 0.38 * form1 + 0.20 * form2)
+    glottal = (
+        np.sin(phase)
+        + 0.58 * np.sin(2.0 * phase)
+        + 0.34 * np.sin(3.0 * phase)
+        + 0.16 * np.sin(4.0 * phase)
+    )
+    f_band1 = _fft_filter(glottal, sr, low=max(120.0, f1 * 0.72), high=min(sr * 0.44, f1 * 1.38))
+    f_band2 = _fft_filter(glottal, sr, low=max(200.0, f2 * 0.78), high=min(sr * 0.44, f2 * 1.28))
+    out = 0.25 * glottal + 0.85 * f_band1 + 0.45 * f_band2
+    return out - float(np.mean(out))
 
 
 def _synth_angel_hurt(sr: int, rng):
-    """Fallen Angel vocal pain gasp when struck (short downward soprano pitch drop)."""
-    dur = 0.36
-    n = _num_samples(dur, sr)
-    t = _time_axis(n, sr)
-    f0 = rng.uniform(520.0, 585.0) * (1.0 - 0.38 * np.clip(t / dur, 0.0, 1.0))
-    voice = _angel_formant(sr, t, f0, 740.0, 1480.0)
-    env = np.clip(t / 0.025, 0.0, 1.0) * np.exp(-t / 0.14)
-    breath = _breath_noise(rng, n, sr, 600.0, 3200.0) * 0.14 * np.exp(-t / 0.08)
-    mono = voice * env + breath
-    out = np.stack((mono * 0.80, mono * 0.84), axis=1)
-    return _fade_edges(_normalize(out, 0.78), sr, 0.002, 0.06)
-
-
-def _synth_angel_bind(sr: int, rng):
-    """Fallen Angel tense catch of breath as chains/restraints snap onto her."""
+    """Fallen Angel soprano cry + subtle crystal armor chime when struck."""
     dur = 0.42
     n = _num_samples(dur, sr)
     t = _time_axis(n, sr)
-    f0 = rng.uniform(470.0, 530.0) * (1.0 + 0.12 * np.sin(TWO_PI * 5.0 * t) - 0.22 * np.clip(t / dur, 0.0, 1.0))
+    vib = 1.0 + 0.015 * np.sin(TWO_PI * 5.8 * t)
+    f0 = rng.uniform(530.0, 590.0) * vib * (1.0 - 0.36 * np.clip(t / dur, 0.0, 1.0))
+    voice = _angel_formant(sr, t, f0, 740.0, 1480.0)
+    env = np.clip(t / 0.025, 0.0, 1.0) * np.exp(-t / 0.16)
+    breath = _breath_noise(rng, n, sr, 800.0, 3400.0) * 0.16 * np.exp(-t / 0.09)
+    chime = (0.14 * np.sin(TWO_PI * 1980.0 * t) + 0.08 * np.sin(TWO_PI * 2970.0 * t)) * np.exp(-t / 0.14)
+    mono = voice * env + breath + chime
+    out = np.stack((mono * 0.80, mono * 0.84), axis=1)
+    return _fade_edges(_normalize(out, 0.78), sr, 0.008, 0.08)
+
+
+def _synth_angel_bind(sr: int, rng):
+    """Fallen Angel tense catch of breath + obsidian chain latch & rune chime."""
+    dur = 0.46
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    f0 = rng.uniform(470.0, 520.0) * (1.0 + 0.09 * np.sin(TWO_PI * 5.2 * t) - 0.24 * np.clip(t / dur, 0.0, 1.0))
     voice = _angel_formant(sr, t, f0, 620.0, 1320.0)
-    env = np.clip(t / 0.03, 0.0, 1.0) * np.exp(-t / 0.16)
-    breath = _breath_noise(rng, n, sr, 900.0, 2600.0) * 0.22 * np.exp(-t / 0.12)
-    mono = voice * env + breath
+    env = np.clip(t / 0.028, 0.0, 1.0) * np.exp(-t / 0.17)
+    breath = _breath_noise(rng, n, sr, 900.0, 2800.0) * 0.20 * np.exp(-t / 0.11)
+    latch = _inharmonic(1120.0, dur, sr, (1.0, 1.62, 2.38), (0.55, 0.35, 0.20), (0.04, 0.06, 0.03), rng)[:n]
+    mono = voice * env * 0.85 + breath + 0.28 * latch
     out = np.stack((mono * 0.82, mono * 0.78), axis=1)
-    return _fade_edges(_normalize(out, 0.75), sr, 0.002, 0.07)
+    return _fade_edges(_normalize(out, 0.78), sr, 0.008, 0.08)
 
 
 def _synth_angel_shock(sr: int, rng):
-    """Fallen Angel sharp startled cry under Collar / Core electrical punishment."""
-    dur = 0.44
+    """Fallen Angel startled cry under Collar / Core arc punishment."""
+    dur = 0.46
     n = _num_samples(dur, sr)
     t = _time_axis(n, sr)
-    vib = 1.0 + 0.04 * np.sin(TWO_PI * 26.0 * t)
-    f0 = rng.uniform(620.0, 700.0) * vib * (1.0 - 0.28 * np.clip(t / dur, 0.0, 1.0))
+    vib = 1.0 + 0.035 * np.sin(TWO_PI * 24.0 * t)
+    f0 = rng.uniform(620.0, 690.0) * vib * (1.0 - 0.26 * np.clip(t / dur, 0.0, 1.0))
     voice = _angel_formant(sr, t, f0, 820.0, 1780.0)
-    env = np.clip(t / 0.015, 0.0, 1.0) * np.exp(-t / 0.16)
-    zap = _breath_noise(rng, n, sr, 2400.0, 5200.0) * 0.20 * np.exp(-t / 0.07)
-    mono = voice * env + zap
-    out = np.stack((mono * 0.84, mono * 0.82), axis=1)
-    return _fade_edges(_normalize(out, 0.82), sr, 0.002, 0.06)
+    env = np.clip(t / 0.016, 0.0, 1.0) * np.exp(-t / 0.17)
+    zap = _breath_noise(rng, n, sr, 2400.0, 5600.0) * 0.24 * np.exp(-t / 0.07)
+    sub = np.sin(TWO_PI * 95.0 * t) * 0.22 * np.exp(-t / 0.08)
+    mono = voice * env + zap + sub
+    out = np.stack((mono * 0.84, mono * 0.80), axis=1)
+    return _fade_edges(_normalize(out, 0.80), sr, 0.008, 0.07)
 
 
 def _synth_angel_struggle(sr: int, rng):
-    """Fallen Angel fierce effort note when shattering a restraint seal."""
-    dur = 0.40
+    """Fallen Angel defiant effort cry + rising crystalline break resonance."""
+    dur = 0.44
     n = _num_samples(dur, sr)
     t = _time_axis(n, sr)
-    f0 = rng.uniform(440.0, 500.0) * (1.0 + 0.35 * np.clip(t / dur, 0.0, 1.0))
-    voice = _angel_formant(sr, t, f0, 680.0, 1600.0)
-    env = np.clip(t / 0.02, 0.0, 1.0) * np.exp(-t / 0.18)
-    mono = voice * env + _breath_noise(rng, n, sr, 700.0, 3400.0) * 0.10 * np.exp(-t / 0.06)
-    out = np.stack((mono * 0.80, mono * 0.82), axis=1)
-    return _fade_edges(_normalize(out, 0.80), sr, 0.002, 0.06)
+    f0 = rng.uniform(440.0, 495.0) * (1.0 + 0.36 * np.clip(t / dur, 0.0, 1.0))
+    voice = _angel_formant(sr, t, f0, 690.0, 1620.0)
+    env = np.clip(t / 0.022, 0.0, 1.0) * np.exp(-t / 0.19)
+    chime = (np.sin(TWO_PI * 1320.0 * t) + 0.6 * np.sin(TWO_PI * 1760.0 * t)) * 0.20 * np.exp(-t / 0.22)
+    mono = voice * env + _breath_noise(rng, n, sr, 750.0, 3400.0) * 0.12 * np.exp(-t / 0.07) + chime
+    out = np.stack((mono * 0.80, mono * 0.84), axis=1)
+    return _fade_edges(_normalize(out, 0.80), sr, 0.008, 0.08)
+
+
+def _synth_angel_halo(sr: int, rng):
+    """Ethereal crystalline choir-bell chord for Angel Halo / Verdict / Hymn skills."""
+    dur = 0.56
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    root = rng.uniform(520.0, 560.0)
+    freqs = (root, root * 1.25, root * 1.5, root * 2.0, root * 3.0)
+    amps = (0.34, 0.22, 0.26, 0.20, 0.10)
+    chord = sum(a * np.sin(TWO_PI * f * t + 0.02 * np.sin(TWO_PI * 5.0 * t)) for f, a in zip(freqs, amps))
+    shimmer = _breath_noise(rng, n, sr, 2600.0, 6200.0) * 0.10 * np.exp(-t / 0.18)
+    env = _adsr(n, sr, 0.015, 0.16, 0.45, 0.22)
+    mono = (chord * env + shimmer)
+    mono -= float(np.mean(mono))
+    left = mono * (0.95 + 0.05 * np.sin(TWO_PI * 3.2 * t))
+    right = mono * (0.95 - 0.05 * np.sin(TWO_PI * 3.2 * t))
+    return _fade_edges(_normalize(np.stack((left, right), axis=1), 0.78), sr, 0.012, 0.10)
+
+
+def _synth_angel_crystal(sr: int, rng):
+    """Shimmering multi-shard crystal glass shatter & resonance sparkle."""
+    dur = 0.48
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    shards = np.zeros(n)
+    for k, ratio in enumerate((1.0, 1.33, 1.58, 2.05, 2.67, 3.18)):
+        delay = int((k * 0.022) * sr)
+        if delay >= n:
+            continue
+        f = rng.uniform(1400.0, 1650.0) * ratio
+        tt = np.maximum(0.0, t - delay / float(sr))
+        seg = np.sin(TWO_PI * f * tt) * np.exp(-tt / (0.14 - k * 0.014))
+        seg[:delay] = 0.0
+        shards += seg * (0.28 / (1 + 0.25 * k))
+    snap = _breath_noise(rng, n, sr, 3000.0, 7200.0) * 0.28 * np.exp(-t / 0.05)
+    mono = shards + snap
+    mono -= float(np.mean(mono))
+    return _fade_edges(_normalize(np.stack((mono, mono * 0.94), axis=1), 0.80), sr, 0.008, 0.08)
+
+
+def _synth_angel_disruptor(sr: int, rng):
+    """Purifying crystalline chime + clean pressure vent for Command Disruptor / Core / Circlet."""
+    dur = 0.52
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    vent = _breath_noise(rng, n, sr, 600.0, 2800.0) * 0.22 * np.exp(-t / 0.12)
+    sweep = np.sin(TWO_PI * np.cumsum(380.0 + 520.0 * np.clip(t / dur, 0.0, 1.0)) / sr) * 0.28
+    bell = (0.35 * np.sin(TWO_PI * 1046.5 * t) + 0.25 * np.sin(TWO_PI * 1568.0 * t)) * np.exp(-t / 0.24)
+    mono = vent + sweep * np.exp(-t / 0.16) + bell * np.clip(t / 0.04, 0.0, 1.0)
+    mono -= float(np.mean(mono))
+    return _fade_edges(_normalize(np.stack((mono * 0.94, mono), axis=1), 0.78), sr, 0.010, 0.09)
+
+
+def _synth_wing_shred(sr: int, rng):
+    """Visceral feather tear & wind snap + low warning thud."""
+    dur = 0.44
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    rip = _breath_noise(rng, n, sr, 1100.0, 5200.0) * np.exp(-t / 0.11)
+    flutter = rip * (0.65 + 0.35 * np.sin(TWO_PI * 28.0 * t))
+    thump = np.sin(TWO_PI * (145.0 * np.exp(-t / 0.07) + 52.0) * t) * 0.55 * np.exp(-t / 0.11)
+    mono = flutter * 0.75 + thump
+    mono -= float(np.mean(mono))
+    return _fade_edges(_normalize(np.stack((mono, mono * 0.92), axis=1), 0.80), sr, 0.008, 0.08)
 
 
 _SFX_SYNTHS: Dict[str, Callable] = {
@@ -853,6 +929,10 @@ _SFX_SYNTHS: Dict[str, Callable] = {
     "angel_bind": _synth_angel_bind,
     "angel_shock": _synth_angel_shock,
     "angel_struggle": _synth_angel_struggle,
+    "angel_halo": _synth_angel_halo,
+    "angel_crystal": _synth_angel_crystal,
+    "angel_disruptor": _synth_angel_disruptor,
+    "wing_shred": _synth_wing_shred,
     "defeat": _synth_defeat,
 }
 
@@ -1317,8 +1397,74 @@ def _pure_synth_pcm(sr: int, channels: int, dur: float, f0: float, f1: float,
     return buf.tobytes()
 
 
+def _pure_chord_pcm(sr: int, channels: int, dur: float, freqs: Sequence[float],
+                    end_freqs: Optional[Sequence[float]] = None,
+                    *, amp: float = 0.48, noise: float = 0.08, decay: float = 0.16,
+                    vib_hz: float = 5.5, rng=None) -> bytes:
+    """Rich multi-voice pure-Python synthesizer for Angel chords, crystal chimes & vocals in WASM."""
+    n = max(64, int(dur * sr))
+    buf = array.array("h", [0] * (n * max(1, channels)))
+    phases = [0.0] * len(freqs)
+    ef = end_freqs if end_freqs is not None else freqs
+    r = rng if rng is not None else random.Random(int(sum(freqs) * 7))
+    tau = max(0.02, decay)
+    att_n = max(1, int(0.015 * sr))
+    rel_n = max(1, int(0.04 * sr))
+    norm = 1.0 / max(1.0, len(freqs) * 0.72)
+    lp_n = 0.0
+    for i in range(n):
+        t = i / sr
+        prog = i / max(1, n - 1)
+        vib = 1.0 + (0.014 * math.sin(TWO_PI * vib_hz * t) if vib_hz > 0.0 else 0.0)
+        val = 0.0
+        for idx, (f0, f1) in enumerate(zip(freqs, ef)):
+            f = (f0 + (f1 - f0) * prog) * vib
+            phases[idx] += TWO_PI * f / sr
+            val += math.sin(phases[idx]) / (1.0 + idx * 0.25)
+        val *= norm
+        if noise > 0.0:
+            lp_n = lp_n * 0.70 + (r.random() * 2.0 - 1.0) * 0.30
+            val = val * (1.0 - noise) + lp_n * noise
+        env = min(1.0, i / att_n) * math.exp(-t / tau)
+        if i >= n - rel_n:
+            env *= max(0.0, (n - 1 - i) / rel_n)
+        s = max(-32767, min(32767, int(val * env * amp * 29000)))
+        if channels == 2:
+            buf[i * 2] = s
+            buf[i * 2 + 1] = s
+        else:
+            buf[i] = s
+    return buf.tobytes()
+
+
 def _pure_sfx_samples(name: str, sr: int, channels: int, seed: int) -> bytes:
     r = random.Random(seed)
+    j = r.uniform(0.97, 1.03)
+    if name == "angel_hurt":
+        return _pure_chord_pcm(sr, channels, 0.36, (540 * j, 810 * j, 1980 * j), (350 * j, 520 * j, 1650 * j),
+                               amp=0.50, noise=0.10, decay=0.14, vib_hz=5.8, rng=r)
+    if name == "angel_bind":
+        return _pure_chord_pcm(sr, channels, 0.40, (485 * j, 1120 * j, 1810 * j), (370 * j, 880 * j, 1420 * j),
+                               amp=0.48, noise=0.14, decay=0.15, vib_hz=5.0, rng=r)
+    if name == "angel_shock":
+        return _pure_chord_pcm(sr, channels, 0.38, (640 * j, 1280 * j, 2560 * j), (440 * j, 880 * j, 1920 * j),
+                               amp=0.54, noise=0.22, decay=0.13, vib_hz=22.0, rng=r)
+    if name == "angel_struggle":
+        return _pure_chord_pcm(sr, channels, 0.40, (450 * j, 675 * j, 1350 * j), (620 * j, 930 * j, 1860 * j),
+                               amp=0.52, noise=0.08, decay=0.16, vib_hz=6.0, rng=r)
+    if name == "angel_halo":
+        return _pure_chord_pcm(sr, channels, 0.50, (528 * j, 660 * j, 792 * j, 1056 * j),
+                               amp=0.52, noise=0.05, decay=0.22, vib_hz=4.5, rng=r)
+    if name == "angel_crystal":
+        return _pure_chord_pcm(sr, channels, 0.42, (1480 * j, 1975 * j, 2640 * j, 3320 * j),
+                               amp=0.50, noise=0.18, decay=0.14, vib_hz=0.0, rng=r)
+    if name == "angel_disruptor":
+        return _pure_chord_pcm(sr, channels, 0.46, (392 * j, 784 * j, 1046.5 * j, 1568 * j),
+                               (523.25 * j, 1046.5 * j, 1318.5 * j, 1975.5 * j),
+                               amp=0.50, noise=0.12, decay=0.19, vib_hz=3.5, rng=r)
+    if name == "wing_shred":
+        return _pure_chord_pcm(sr, channels, 0.36, (180 * j, 620 * j, 1550 * j), (75 * j, 260 * j, 820 * j),
+                               amp=0.56, noise=0.45, decay=0.11, vib_hz=26.0, rng=r)
     specs = {
         "ui_move": (0.06, 620.0, 680.0, 0.32, 0.0, 0.025, 0.15),
         "ui_confirm": (0.14, 680.0, 920.0, 0.42, 0.0, 0.06, 0.35),
@@ -1347,14 +1493,9 @@ def _pure_sfx_samples(name: str, sr: int, channels: int, seed: int) -> bytes:
         "death": (0.55, 240.0, 82.0, 0.50, 0.25, 0.26, 0.45),
         "victory": (0.55, 440.0, 880.0, 0.48, 0.0, 0.28, 0.40),
         "defeat": (0.65, 340.0, 150.0, 0.45, 0.05, 0.32, 0.35),
-        "angel_hurt": (0.28, 560.0, 340.0, 0.48, 0.16, 0.11, 0.55),
-        "angel_bind": (0.30, 500.0, 380.0, 0.46, 0.22, 0.12, 0.50),
-        "angel_shock": (0.32, 680.0, 460.0, 0.52, 0.28, 0.12, 0.60),
-        "angel_struggle": (0.28, 450.0, 620.0, 0.48, 0.12, 0.13, 0.55),
     }
     dur, f0, f1, amp, noise, decay, harm = specs.get(name, (0.18, 440.0, 330.0, 0.42, 0.1, 0.08, 0.3))
-    jitter = r.uniform(0.96, 1.04)
-    return _pure_synth_pcm(sr, channels, dur, f0 * jitter, f1 * jitter, amp=amp, noise=noise, decay=decay, harm=harm, rng=r)
+    return _pure_synth_pcm(sr, channels, dur, f0 * j, f1 * j, amp=amp, noise=noise, decay=decay, harm=harm, rng=r)
 
 
 def _pure_bgm_pcm(level: int, sr: int, channels: int) -> bytes:

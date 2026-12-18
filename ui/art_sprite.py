@@ -134,6 +134,64 @@ _FADED: dict[tuple[int, tuple[int, int]], Any] = {}
 
 
 _FX_SOFT: dict[tuple[int, tuple[int, int]], Any] = {}
+_SKIN_FIG: dict[tuple[int, tuple[int, int], str], Any] = {}
+
+
+def _skin_tinted_fig(fig: Any, sk: Any) -> Any:
+    """Apply subtle palette tint + crystal specular highlight for a cosmetic skin (cached)."""
+    if fig is None or sk is None or getattr(sk, "key", "default") == "default":
+        return fig
+    tint = tuple(getattr(sk, "sprite_tint", (255, 255, 255)))
+    if tint == (255, 255, 255):
+        return fig
+    key = (id(fig), fig.get_size(), str(sk.key))
+    cached = _SKIN_FIG.get(key)
+    if cached is not None:
+        return cached
+    out = fig.copy()
+    w, h = out.get_size()
+    mult_surf = pygame.Surface((w, h), pygame.SRCALPHA)
+    mult_surf.fill((*tint, 255))
+    out.blit(mult_surf, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    acc = getattr(sk, "shimmer_color", getattr(sk, "accent_color", (220, 220, 255)))
+    rim = tuple(max(0, min(42, c // 7)) for c in acc)
+    add_surf = pygame.Surface((w, h), pygame.SRCALPHA)
+    add_surf.fill((*rim, 0))
+    out.blit(add_surf, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
+    if len(_SKIN_FIG) > 36:
+        _SKIN_FIG.clear()
+    _SKIN_FIG[key] = out
+    return out
+
+
+def _draw_angel_skin_motifs(layer: Any, ox: float, top: float, W: float, H: float,
+                            anc: dict[str, Any], sk: Any, t: float) -> None:
+    """Render floating skin-themed crystal diamonds & twin halo filigree around the Fallen Angel."""
+    if not pygame.get_init():
+        return
+    hcol = getattr(sk, "halo_color", (212, 184, 255)) if sk is not None else (212, 184, 255)
+    scol = getattr(sk, "shimmer_color", (220, 242, 255)) if sk is not None else (220, 242, 255)
+    hx, hy = _pt(ox, top, W, H, anc.get("halo", (0.50, 0.045)))
+    try:
+        # Outer luminous filigree arcs behind crown
+        rw, rh = max(16, int(W * 0.42)), max(8, int(H * 0.075))
+        ring_rect = pygame.Rect(int(hx - rw // 2), int(hy - rh // 2), rw, rh)
+        pygame.draw.ellipse(layer, (*hcol, 130), ring_rect, 1)
+        # Orbiting crystal diamonds along left/right wingtips & waist
+        for idx, (ax, ay, rad, spd) in enumerate((
+            (-0.34, 0.22, 6, 1.8), (0.34, 0.24, 6, 1.6),
+            (-0.28, 0.56, 5, 2.2), (0.29, 0.58, 5, 2.0),
+            (0.0, 0.03, 5, 2.4),
+        )):
+            px = ox + W * ax + math.cos(t * spd + idx) * 4.0
+            py = top + H * ay + math.sin(t * spd * 1.1 + idx) * 5.0
+            d = rad
+            pts = [(int(px), int(py - d)), (int(px + d * 0.7), int(py)),
+                   (int(px), int(py + d)), (int(px - d * 0.7), int(py))]
+            pygame.draw.polygon(layer, (*hcol, 165), pts)
+            pygame.draw.polygon(layer, (*scol, 230), pts, 1)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _blit_glow_fx(layer: Any, im: Any, cx: float, cy: float, max_w: float, max_h: float) -> None:
@@ -578,7 +636,8 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
 def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[Any], t: float,
                      phase: float = 0.0, blood: int = 0, heat: int = 0,
                      device_state: Optional[dict[str, Any]] = None,
-                     skin_key: str = "default") -> Optional[ArtSprite]:
+                     skin_key: str = "default",
+                     force_pose: Optional[str] = None) -> Optional[ArtSprite]:
     """Compose the standee. ``restraints`` are renderer ``Restraint`` objects (kind.value, ratio, shake, broken)."""
     key = class_key(kind)
     dev_ctx = device_state or {}
@@ -586,7 +645,14 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
     live_kinds = {getattr(r.kind, "value", str(r.kind)) for r in live}
     pose_name = ""
     if key == "fallen_angel":
-        model, pose_name = _select_angel_pose(assets, dev_ctx, live_kinds)
+        if force_pose and assets is not None and hasattr(assets, "image"):
+            forced = assets.image(f"Art/Characters/FallenAngel/{force_pose}.png")
+            if forced is not None:
+                model, pose_name = forced, force_pose
+            else:
+                model, pose_name = _select_angel_pose(assets, dev_ctx, live_kinds)
+        else:
+            model, pose_name = _select_angel_pose(assets, dev_ctx, live_kinds)
         if model is None:
             model = assets.model(key) if assets is not None else None
     else:
@@ -610,19 +676,23 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
     feet_y = pad_top + H          # figure box bottom
     lift_px = lift * (H / base_h)
     aura = AURA.get(key, (200, 160, 255))
-    if get_skin is not None and skin_key and skin_key != "default":
-        sk = get_skin(skin_key)
-        aura = tuple(int((aura[i] * 0.35 + sk.accent_color[i] * 0.65)) for i in range(3))  # type: ignore[assignment]
+    sk = get_skin(skin_key) if get_skin is not None else None
+    if sk is not None and skin_key and skin_key != "default":
+        aura = tuple(int((aura[i] * 0.25 + sk.accent_color[i] * 0.75)) for i in range(3))  # type: ignore[assignment]
+        fig = _skin_tinted_fig(fig, sk)
+    elif sk is not None and key == "fallen_angel":
+        aura = sk.halo_color
     anc = ANGEL_HD_ANCHORS.get(pose_name, anchors_for(key)) if key == "fallen_angel" and pose_name else anchors_for(key)
     core_charge = int(dev_ctx.get("core_charge", 0))
     # glow behind the figure (stronger when the heroine is strained)
     strain = 0.0 if not live else 1.0 - min(r.ratio for r in live)
     acol = (255, 70, 110) if strain > 0.55 else aura
-    _aura(layer, ox, feet_y - H * 0.50, W * 0.62, H * 0.52, acol, 120 + int(70 * strain))
-    _aura(layer, ox, feet_y - 4, W * 0.55, W * 0.10, aura, 150)       # floor pool
+    _aura(layer, ox, feet_y - H * 0.50, W * 0.62, H * 0.52, acol, 125 + int(70 * strain))
+    _aura(layer, ox, feet_y - 4, W * 0.55, W * 0.10, aura, 155)       # floor pool
     if key == "fallen_angel":
         dev_ctx = dict(dev_ctx, builtin_wings=pose_name in ("pose_idle", "pose_restrained"))
         _paint_angel_back_devices(assets, layer, ox, feet_y, W, H, anc, live_kinds, dev_ctx, t)
+        _draw_angel_skin_motifs(layer, ox, feet_y - H, W, H, anc, sk, t)
     layer.blit(_faded_bottom(fig, 0.16 if key == 'kitsune' else 0.07), (int(ox - W / 2), int(feet_y - H)))
     # --- restraints & active equipment overlays -----------------------------------------------------------
     top = feet_y - H

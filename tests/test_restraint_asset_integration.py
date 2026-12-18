@@ -481,6 +481,64 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         self.assertLess(angel.stamina, 100)
         self.assertEqual(angel.v51.feather_stage, 3)
 
+    def test_angel_skins_vfx_bursts_and_new_sfx_registry(self) -> None:
+        from core.cosmetics import get_skin, get_skins_for_class
+        from ui.art_sprite import paint_art_sprite
+        from ui.vfx import VFX
+        from systems.audio_system import AudioSystem
+
+        skins = get_skins_for_class("ANGEL")
+        keys = [s.key for s in skins]
+        self.assertIn("glacial", keys)
+        self.assertGreaterEqual(len(keys), 5)
+        self.assertNotEqual(get_skin("dawnlight").sprite_tint, get_skin("crimson").sprite_tint)
+
+        import pygame
+        surf_cache: dict[tuple[str, tuple[int, int] | None], pygame.Surface] = {}
+
+        class _MemAssets:
+            def _surf(self, sz: tuple[int, int]) -> pygame.Surface:
+                s = pygame.Surface(sz, pygame.SRCALPHA)
+                s.fill((220, 220, 235, 255))
+                return s
+
+            def model(self, _k: str):
+                return self._surf((48, 80))
+
+            def image(self, rel: str, size=None):
+                sz = size if size is not None else (48, 80)
+                return surf_cache.setdefault((rel, sz), self._surf(sz))
+
+            def fx(self, *_a, **_k):
+                return None
+
+            def device(self, *_a, **_k):
+                return None
+
+            def device_state_icon(self, *_a, **_k):
+                return None
+
+            def restraint(self, *_a, **_k):
+                return None
+
+            def wing(self, *_a, **_k):
+                return None
+
+        am = _MemAssets()
+        s_def = paint_art_sprite(am, "fallen_angel", 0.35, [], 0.5, skin_key="default")
+        s_gold = paint_art_sprite(am, "fallen_angel", 0.35, [], 0.5, skin_key="dawnlight", force_pose="pose_idle")
+        self.assertIsNotNone(s_def)
+        self.assertIsNotNone(s_gold)
+
+        vfx = VFX({"big": object(), "mid": object()})
+        vfx.angel_skin_color = get_skin("glacial").halo_color
+        for theme in ("bind", "free", "halo", "disruptor", "shred", "lattice", "overload", "crystal"):
+            vfx.spawn_angel_burst((300.0, 420.0), theme)
+        self.assertTrue(any(getattr(p, "shape", "square") in ("diamond", "feather") for p in vfx.particles))
+
+        for sfx_key in ("angel_halo", "angel_crystal", "angel_disruptor", "wing_shred"):
+            self.assertIn(sfx_key, AudioSystem.SFX_NAMES)
+
 
 if __name__ == "__main__":
     unittest.main()

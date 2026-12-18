@@ -30,6 +30,11 @@ RING_FX = {
     "seal_active": ("rune_seal_active", 0.65, 1.30, 0.90, 90.0),
     "seal_fail": ("rune_seal_fail", 0.65, 0.90, 1.35, -75.0),
     "tether_warn": ("tether_warning", 0.60, 0.85, 1.25, 0.0),
+    "crystal_burst": ("fx_crystal_burst_hd", 0.72, 0.70, 1.55, 35.0),
+    "vortex": ("fx_vortex_ring_hd", 0.78, 0.75, 1.38, 165.0),
+    "butterfly": ("fx_butterfly_aura_hd", 0.85, 0.85, 1.30, -30.0),
+    "arc_slash": ("fx_arc_slash_hd", 0.45, 0.80, 1.30, 25.0),
+    "pillar": ("fx_pillar_eruption_hd", 0.85, 0.75, 1.28, 0.0),
 }
 
 # ---- toast tuning (purely presentational) ----------------------------------
@@ -97,6 +102,7 @@ ACTOR_EFFECT_TIME = 0.72
 _ACTOR_EFFECT_COLORS: dict[str, Color] = {
     "cast": (190, 140, 255), "guard": (105, 190, 255),
     "dodge": (100, 235, 240), "heal": (120, 245, 165),
+    "halo": (212, 184, 255),
 }
 
 
@@ -166,6 +172,8 @@ class Particle:
     max_life: float
     color: Color
     size: float
+    shape: str = "square"
+    gravity: float = 380.0
 
 
 @dataclass
@@ -229,6 +237,8 @@ class VFX:
         self.assets: Any = None          # ui.assets.AssetManager, set by the game; None => particles only
         self.sprites: list[FxSprite] = []
         self._overlay: Optional[pygame.Surface] = None
+        self.angel_uids: set[int] = set()
+        self.angel_skin_color: Color = (212, 184, 255)
 
     # ---- art effects -------------------------------------------------------
     def _push_sprite(self, sp: FxSprite) -> None:
@@ -315,11 +325,15 @@ class VFX:
                 self.floaters.append(Floater(f"+{ev.amount}", pos[0], pos[1] + y_offset, Pal.GREEN, 1.2, 1.2))
                 self.burst(pos, Pal.GREEN, 8)
             elif ev.kind is EventKind.RESTRAINT_APPLIED and pos:
-                self.spawn_ring_fx("bind", pos)
+                self.spawn_angel_burst(pos, "bind", (215, 78, 145))
             elif ev.kind is EventKind.RESTRAINT_BROKEN and pos:
-                self.spawn_ring_fx("free", pos)
+                self.spawn_angel_burst(pos, "free", self.angel_skin_color)
             elif ev.kind is EventKind.LUCIDITY and pos:
-                self.spawn_ring_fx("backlash", pos)
+                reason = str((getattr(ev, "data", {}) or {}).get("reason", "")).lower()
+                if reason == "shock":
+                    self.spawn_angel_burst(pos, "lattice", (130, 224, 255))
+                else:
+                    self.spawn_angel_burst(pos, "backlash", (195, 92, 235))
             elif ev.kind is EventKind.COUNTERPOINT:
                 # S4: a Counterpoint is the payoff moment: toast + ring on the site; shake only if motion is allowed.
                 self.push_toast(f"Counterpoint: {ev.text}", (255, 214, 120), category="status", priority=60)
@@ -356,6 +370,14 @@ class VFX:
                     effect = "heal"
                 elif any(word in key for word in ("guard", "aegis", "barrier", "provoke", "scale_guard")):
                     effect = "guard"
+                elif key in ("halo", "chains_taut", "binding_verdict", "lucid_hymn", "break"):
+                    effect = "halo"
+                    if pos:
+                        self.spawn_angel_burst(pos, "halo", self.angel_skin_color)
+                elif key in ("disruptor", "ventcore", "throttle", "circlet", "lattice"):
+                    effect = "halo"
+                    if pos:
+                        self.spawn_angel_burst(pos, "disruptor", (130, 232, 255))
                 else:
                     effect = "cast"
                 if ev.uid:
@@ -372,9 +394,19 @@ class VFX:
                 fx_pos = pos or next(iter(self.anchors.values()), None)
                 if fx_pos is not None:
                     up = str(ev.text).upper()
-                    if "SHOCK" in up or "DISCHARGE" in up:
+                    if "WINGS SHREDDED" in up or "TEARING" in up:
+                        self.spawn_angel_burst(fx_pos, "shred", (245, 76, 128))
+                    elif "OVERLOAD" in up or "SHATTER" in up:
+                        self.spawn_angel_burst(fx_pos, "overload", (255, 92, 130))
+                    elif "LATTICE" in up:
+                        self.spawn_angel_burst(fx_pos, "lattice", (130, 224, 255))
+                    elif "DISRUPTOR" in up or "STABILIZED" in up or "VENTED" in up:
+                        self.spawn_angel_burst(fx_pos, "disruptor", (140, 236, 255))
+                    elif "SHOCK" in up or "DISCHARGE" in up:
                         self.spawn_ring_fx("discharge", fx_pos)
-                        self.burst(fx_pos, (96, 214, 230), 14)
+                        self.burst(fx_pos, (96, 214, 230), 14, shape="diamond")
+                    elif "CRYSTALLINE" in up or "SPIKED" in up or "TAILS" in up:
+                        self.spawn_angel_burst(fx_pos, "crystal", (206, 140, 255))
                     elif "FASTENED" in up or "CALIBRATED" in up or "ALIGNED" in up:
                         self.spawn_ring_fx("seal_active", fx_pos)
                     elif "TIGHTEN" in up or "CURSE:" in up:
@@ -383,7 +415,8 @@ class VFX:
         if len(self.floaters) > MAX_FLOATERS:
             self.floaters = self.floaters[-MAX_FLOATERS:]
 
-    def burst(self, pos: tuple[float, float], color: Color, count: int) -> None:
+    def burst(self, pos: tuple[float, float], color: Color, count: int,
+              *, shape: str = "square", gravity: float = 380.0, size_scale: float = 1.0) -> None:
         if not self.particles_enabled or self.reduced_motion:
             return
         # Effect counts are bounded to protect low-end systems and endless sessions.
@@ -393,9 +426,52 @@ class VFX:
         for _ in range(count):
             ang = self.rng.uniform(0, math.tau)
             spd = self.rng.uniform(60, 260)
-            life = self.rng.uniform(0.3, 0.7)
+            life = self.rng.uniform(0.32, 0.78)
+            sz = self.rng.uniform(2.5, 5.5) * size_scale
             self.particles.append(Particle(pos[0], pos[1], math.cos(ang) * spd, math.sin(ang) * spd - 60,
-                                           life, life, color, self.rng.uniform(2, 5)))
+                                           life, life, color, sz, shape=shape, gravity=gravity))
+
+    def spawn_angel_burst(self, pos: tuple[float, float], theme: str, color: Optional[Color] = None) -> None:
+        """Layered sprite + crystalline/feather particle FX for Fallen Angel skills, restraints, and devices."""
+        c = color or self.angel_skin_color
+        if theme == "bind":
+            self.spawn_ring_fx("bind", pos)
+            self.burst(pos, c, 14, shape="diamond", gravity=180.0, size_scale=1.2)
+            if self.screen_shake_enabled and not self.reduced_motion:
+                self.trauma = min(1.0, self.trauma + 0.14)
+        elif theme == "free":
+            self.spawn_ring_fx("free", pos)
+            self.burst(pos, c, 20, shape="diamond", gravity=-40.0, size_scale=1.35)
+            self.burst(pos, (238, 224, 255), 12, shape="feather", gravity=70.0, size_scale=1.3)
+        elif theme == "halo":
+            self.spawn_ring_fx("butterfly", pos)
+            self.spawn_ring_fx("vortex", pos)
+            self.burst(pos, c, 18, shape="diamond", gravity=-30.0, size_scale=1.3)
+        elif theme == "disruptor":
+            self.spawn_ring_fx("vortex", pos)
+            self.spawn_ring_fx("seal_active", pos)
+            self.burst(pos, c, 16, shape="diamond", gravity=-75.0, size_scale=1.25)
+        elif theme == "shred":
+            self.spawn_ring_fx("backlash", pos)
+            self.burst(pos, (245, 76, 128), 20, shape="feather", gravity=160.0, size_scale=1.45)
+            self.burst(pos, (210, 180, 255), 10, shape="diamond", gravity=260.0, size_scale=1.15)
+            if self.screen_shake_enabled and not self.reduced_motion:
+                self.trauma = min(1.0, self.trauma + 0.28)
+        elif theme == "lattice":
+            self.spawn_ring_fx("seal_fail", pos)
+            self.burst(pos, c, 16, shape="diamond", gravity=120.0, size_scale=1.2)
+        elif theme == "overload":
+            self.spawn_ring_fx("pillar", pos)
+            self.spawn_ring_fx("discharge", pos)
+            self.burst(pos, c, 24, shape="diamond", gravity=220.0, size_scale=1.5)
+            if self.screen_shake_enabled and not self.reduced_motion:
+                self.trauma = min(1.0, self.trauma + 0.42)
+        elif theme == "crystal":
+            self.spawn_ring_fx("crystal_burst", pos)
+            self.burst(pos, c, 18, shape="diamond", gravity=160.0, size_scale=1.3)
+        else:
+            self.spawn_ring_fx("backlash", pos)
+            self.burst(pos, c, 12, shape="diamond", gravity=180.0)
 
     # ---- toasts ----------------------------------------------------------------
     def push_toast(self, text: str, color: Optional[Color] = None, *, category: str = "status",
@@ -576,6 +652,17 @@ class VFX:
             for offset in (-8, 8):
                 pygame.draw.line(surf, color, (cx-trail, cy+offset), (cx-trail//2, cy+offset-7), 2)
                 pygame.draw.line(surf, color, (cx-trail//2, cy+offset-7), (cx, cy+offset), 2)
+        elif kind == "halo":
+            col = self.angel_skin_color
+            pygame.draw.circle(surf, col, (cx, cy), rad, max(1, int(radius * 0.06)))
+            pygame.draw.circle(surf, (240, 245, 255), (cx, cy), max(4, int(rad * 0.68)), 1)
+            for k in range(4):
+                ang = k * (math.pi / 2.0) + progress * 1.4
+                ox = cx + int(math.cos(ang) * rad)
+                oy = cy + int(math.sin(ang) * rad)
+                pts = [(ox, oy - 5), (ox + 4, oy), (ox, oy + 5), (ox - 4, oy)]
+                pygame.draw.polygon(surf, col, pts)
+                pygame.draw.polygon(surf, (255, 255, 255), pts, 1)
         else:
             pygame.draw.circle(surf, color, (cx, cy), rad, max(1, int(radius * 0.06)))
             for angle in (0.0, math.pi / 2, math.pi, math.pi * 1.5):
@@ -609,7 +696,7 @@ class VFX:
         self.floaters = [f for f in self.floaters if f.life > 0]
         for p in self.particles:
             p.life -= dt
-            p.vy += 380 * dt
+            p.vy += getattr(p, "gravity", 380.0) * dt
             p.x += p.vx * dt
             p.y += p.vy * dt
         self.particles = [p for p in self.particles if p.life > 0]
@@ -622,7 +709,19 @@ class VFX:
         self._draw_sprites(surf)
         for p in self.particles:
             size = max(1, int(p.size * p.life / p.max_life))
-            pygame.draw.rect(surf, p.color, (int(p.x), int(p.y), size, size))
+            px, py = int(p.x), int(p.y)
+            shape = getattr(p, "shape", "square")
+            if shape == "diamond" and size >= 2:
+                d = size + 1
+                pts = [(px, py - d), (px + max(1, d * 2 // 3), py), (px, py + d), (px - max(1, d * 2 // 3), py)]
+                pygame.draw.polygon(surf, p.color, pts)
+                pygame.draw.polygon(surf, Pal.WHITE, pts, 1)
+            elif shape == "feather" and size >= 2:
+                d = size + 2
+                pygame.draw.line(surf, p.color, (px - d, py - d // 2), (px + d, py + d // 2), max(1, size // 2))
+                pygame.draw.line(surf, Pal.WHITE, (px - d // 2, py - d // 3), (px + d // 2, py + d // 3), 1)
+            else:
+                pygame.draw.rect(surf, p.color, (px, py, size, size))
         for f in self.floaters:
             font = self.fonts["h1"] if f.big else self.fonts["h2"]
             img = font.render(f.text, True, f.color)
