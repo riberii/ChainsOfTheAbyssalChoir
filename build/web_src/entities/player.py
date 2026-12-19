@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Optional, Sequence
 import pygame
 
 from core.config import CLASS_COLORS, Color, Pal, PlayerClass, QteKind
+from core.elements import DamageType
 from core.perks import init_perks
 from entities.base_entity import Ability, Bar, BaseEntity, Status, Target
 from systems import control as ctl
@@ -2282,6 +2283,7 @@ class FallenAngel(Player):
     MAX_TIGHTNESS = 3
     MOMENTUM_STEP = 0.10       # break-chance gained per earlier failed attempt (resets on a break / after battle)
     MOMENTUM_MAX = 3
+    DEFIANCE_MAX = 100
     TIGHTEN_EVERY = 3          # turns spent bound per extra notch of Tightening
     FUMBLE_BELOW_LUC = 25.0    # below this the mind frays and attacks may misfire
     FRENZY_AFTERMATH_LUC = 15.0
@@ -2294,6 +2296,7 @@ class FallenAngel(Player):
         self.bloodlust_turns = 0
         self.tightness = 0                 # 0..MAX_TIGHTNESS; worsens every restraint effect
         self.break_momentum = 0            # 0..MOMENTUM_MAX; failed trials loosen the links for the next attempt
+        self.defiance = 0                  # 0..DEFIANCE_MAX; builds under chains, guarantees break + Holy Shatter Surge at 100
         self._bound_turns = 0
         self._in_frenzy = False
         self.binds: set[ctl.Binding] = set()   # party-applied bindings (per fight, never saved)
@@ -2516,17 +2519,18 @@ class FallenAngel(Player):
                     self.ready("halo") and self.mana >= self.HALO_MP and self.hp > self.HALO_BACKLASH_HP + 2
                     and ctl.Binding.MAGIC_BIND not in self.binds, atk_qte,
                     "1.1x to every foe. The blast scorches you and clouds your mind." + frayed),
-            Ability("writhe", "Writhe in Chains", "-15 HP  +15 STA +10 MP", Target.SELF, self.hp > 16,
-                    hint="Tear your own skin to feed the fire. Costs more than it gives back."),
+            Ability("writhe", "Writhe in Chains", "-12 HP  +22 STA +14 MP +Defiance", Target.SELF, self.hp > 13,
+                    hint="Tear against the iron: +22 STA, +14 MP, +25 Defiance, and loosens links (+1 Break Momentum)."),
             Ability("pierce", "Pierce Palm", "-12 HP  +25 LUC", Target.SELF,
                     self.lucidity < 100 and self.hp > 14, hint="Pain anchors the mind, but only partly."),
             Ability("break", "Break Restraint",
-                    f"{self.BREAK_STA + self._break_extra_sta()} STA  {int(self.break_chance() * 100)}%", Target.SELF,
+                    f"{self.BREAK_STA + self._break_extra_sta()} STA  {'100%' if self.defiance >= self.DEFIANCE_MAX else f'{int(self.break_chance() * 100)}%'}",
+                    Target.SELF,
                     bool(self.restraints) and self.stamina >= self.BREAK_STA + self._break_extra_sta()
                     and self.hp > self.BREAK_BACKLASH_HP + 1,
                     QteKind.MASH,
-                    f"Pass a restraint trial (scaled to your bonds), then the chain still has to give ({int(self.break_chance() * 100)}%). Failure costs "
-                    f"{self.BREAK_BACKLASH_HP} HP and {int(self.BREAK_BACKLASH_LUC)} LUC, and the chains tighten."),
+                    f"Pass a restraint trial ({'100% UNBREAKABLE!' if self.defiance >= self.DEFIANCE_MAX else f'{int(self.break_chance() * 100)}% odds, 100% at 100 Defiance'}). "
+                    f"Shattering blasts a foe with Holy Shatter Surge (+15 STA, +10 MP, Empowered). Failure: -{self.BREAK_BACKLASH_HP} HP, -{int(self.BREAK_BACKLASH_LUC)} LUC."),
             Ability("pull", "Pull Tails", f"{dev.PULL_STA} STA  mass {self.dev.tail_mass}", Target.SELF,
                     self.stamina >= dev.PULL_STA, QteKind.TIMING,
                     f"Haul the Halo-Tails in time. Success halves their mass ({self.dev.tail_mass}); failure doubles it. "
@@ -2539,6 +2543,18 @@ class FallenAngel(Player):
             return abilities
         return [dc_replace(a, enabled=False, hint="Held by the Choir: she cannot strike this round. " + a.hint)
                 if a.key in ctl.HOLD_KEYS else a for a in abilities]
+
+    def gain_defiance(self, combat: Optional[CombatSystem], amount: int) -> int:
+        """Accumulate Defiance (0..100) while bound; notifies cleanly when Unbreakable Will is ready."""
+        if amount <= 0 or not self.restraints:
+            return self.defiance
+        before = int(getattr(self, "defiance", 0) or 0)
+        after = min(self.DEFIANCE_MAX, before + int(amount))
+        self.defiance = after
+        if before < self.DEFIANCE_MAX <= after and combat is not None:
+            combat.alert("UNBREAKABLE WILL (100% BREAK)!", Pal.GOLD)
+            combat.log(f"{self.name}'s Defiance hits 100! Her next Break trial shatters with 100% certainty!", Pal.GOLD)
+        return after
 
     def use(self, key: str, target: Optional[BaseEntity], ok: Optional[bool], combat: CombatSystem) -> None:
         if ctl.Binding.COLLAR in self.binds and key in ctl.DEFIANT_KEYS:
@@ -2553,6 +2569,7 @@ class FallenAngel(Player):
             bound_tax = min(18.0, 3.0 * len(self.restraints) + 2.0 * self.tightness)
             self.lucidity = max(0.0, self.lucidity - bound_tax)
             combat.log(f"The restraints smother the action: -{bound_tax:g} lucidity.", Pal.PURPLE)
+            self.gain_defiance(combat, 10 + (8 if ok is True else 0))
             # Acting while bound makes the next escape attempt less forgiving.
             if self.tightness < self.MAX_TIGHTNESS and len(self.restraints) >= 2:
                 self.tightness += 1
@@ -2614,10 +2631,13 @@ class FallenAngel(Player):
             self._recoil(combat, total)
             self.core_add(combat, dev.CORE_HALO)               # casting hammers the Core
         elif key == "writhe":
-            combat.hurt_self(self, 15)
-            self.stamina = min(self.max_stamina, self.stamina + 15)
-            self.mana = min(self.max_mana, self.mana + 10)
-            combat.log(f"{self.name} writhes against the iron.", Pal.PURPLE)
+            combat.hurt_self(self, 12)
+            self.stamina = min(self.max_stamina, self.stamina + 22)
+            self.mana = min(self.max_mana, self.mana + 14)
+            if self.restraints and self.break_momentum < self.MOMENTUM_MAX:
+                self.break_momentum += 1
+            self.gain_defiance(combat, 25)
+            combat.log(f"{self.name} writhes against the iron (+22 STA, +14 MP, +25 Defiance, links loosened!).", Pal.PURPLE)
         elif key == "pierce":
             combat.hurt_self(self, 12)
             self.lucidity = min(100.0, self.lucidity + 25)
@@ -2649,19 +2669,40 @@ class FallenAngel(Player):
             trial = getattr(combat, "trial_result", None) or {}
             tier = int(trial.get("tier", 1) or 1)
             quality = str(trial.get("quality", "")) if ok else "failed"
+            unbreakable = bool(ok and getattr(self, "defiance", 0) >= self.DEFIANCE_MAX)
             chance = self.break_chance() + (0.12 if quality == "flawless" else 0.0)   # mastery pays: a clean trial helps
             chance = min(0.75, chance)
-            if ok and combat.rng.random() < chance:
+            if ok and (unbreakable or combat.rng.random() < chance):
+                pre_tight = self.tightness
+                pre_count = len(self.restraints)
                 broken = aimed if aimed in self.restraints else next(r for r in Restraint if r in self.restraints)
                 self.restraints.discard(broken)
                 self.tightness = max(0, self.tightness - 1)
                 self.break_momentum = 0
+                if unbreakable:
+                    self.defiance = 0
+                else:
+                    self.defiance = max(0, getattr(self, "defiance", 0) // 2)
                 combat.alert(f"{broken.label} SHATTERED!", Pal.GREEN)
                 self.core_add(combat, dev.CORE_BREAK_OK)
+                # Shatter Surge payoff: breaking a chain blasts enemies with Holy light and empowers the Angel!
+                self.stamina = min(self.max_stamina, self.stamina + 15)
+                self.mana = min(self.max_mana, self.mana + 10)
+                self.add_status(Status.EMPOWERED, 2)
+                living_foes = list(combat.enemies_alive())
+                if living_foes:
+                    surge_targets = living_foes if unbreakable else [living_foes[0]]
+                    surge_dmg = 0
+                    for foe in surge_targets:
+                        surge_dmg += combat.strike(self, foe, 0.9 + 0.15 * pre_tight + 0.10 * pre_count,
+                                                   dtype=DamageType.HOLY, crit_chance=0.25 if unbreakable else 0.15)
+                    combat.alert(f"SHATTER SURGE! {surge_dmg} DMG", Pal.GOLD)
+                    combat.log(f"Shatter Surge erupts from the broken chain ({surge_dmg} Holy DMG, +15 STA, +10 MP, Empowered)!", Pal.GOLD)
                 if quality == "flawless":
-                    # Limited release window: a flawless seal-break returns a breath of clarity, not a free pass.
+                    # Limited release window: a flawless seal-break returns clarity and refunds exertion.
                     self.lucidity = min(100.0, self.lucidity + 10.0)
-                    combat.log("A flawless break: the Abyss loosens its grip on your mind (+10 LUC).", Pal.CYAN)
+                    self.stamina = min(self.max_stamina, self.stamina + 10)
+                    combat.log("A flawless break: the Abyss loosens its grip on your mind (+10 LUC, +10 STA).", Pal.CYAN)
             else:
                 if not ok:
                     why = str(trial.get("reason") or "the challenge was failed")
@@ -2861,6 +2902,8 @@ class FallenAngel(Player):
 
     def on_hit_taken(self, dmg: int) -> None:
         self.lucidity = max(0.0, self.lucidity - dmg * 0.5)
+        if self.restraints and dmg > 0:
+            self.defiance = min(self.DEFIANCE_MAX, int(getattr(self, "defiance", 0) or 0) + 12)
         self.play_anim("hurt")
 
     def tethers_initialized(self) -> bool:
@@ -2964,6 +3007,9 @@ class FallenAngel(Player):
     def badges(self) -> list[tuple[str, Color]]:
         out = [(r.label, Pal.RED) for r in Restraint if r in self.restraints]
         out += [(b.label.upper(), Pal.CYAN) for b in self.active_binds() if not b.restraint]
+        if self.restraints and getattr(self, "defiance", 0) > 0:
+            df = int(self.defiance)
+            out.append((f"DEFIANCE {df}%", Pal.GOLD if df >= self.DEFIANCE_MAX else Pal.CYAN))
         if self.dev.charge >= dev.CORE_HUM:
             out.append((f"CORE {self.dev.stage}{' (THROTTLED)' if self.dev.throttled else ''}",
                         Pal.RED if self.dev.charge >= dev.CORE_SEIZE else Pal.ORANGE))
@@ -2992,6 +3038,7 @@ class FallenAngel(Player):
     def after_battle(self) -> None:
         super().after_battle()  # restraints persist until broken
         self.break_momentum = 0
+        self.defiance = 0
         self.bloodlust_turns = 0
         self._in_frenzy = False
         self._bound_turns = 0

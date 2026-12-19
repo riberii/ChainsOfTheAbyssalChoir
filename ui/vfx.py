@@ -394,7 +394,14 @@ class VFX:
                 fx_pos = pos or next(iter(self.anchors.values()), None)
                 if fx_pos is not None:
                     up = str(ev.text).upper()
-                    if "WINGS SHREDDED" in up or "TEARING" in up:
+                    if "UNBREAKABLE WILL" in up:
+                        self.spawn_angel_burst(fx_pos, "halo", (255, 226, 130))
+                    elif "SHATTER SURGE" in up:
+                        self.spawn_ring_fx("arc_slash", fx_pos)
+                        self.spawn_angel_burst(fx_pos, "free", (255, 232, 160))
+                    elif "SHATTERED" in up:
+                        self.spawn_angel_burst(fx_pos, "crystal", self.angel_skin_color)
+                    elif "WINGS SHREDDED" in up or "TEARING" in up:
                         self.spawn_angel_burst(fx_pos, "shred", (245, 76, 128))
                     elif "OVERLOAD" in up or "SHATTER" in up:
                         self.spawn_angel_burst(fx_pos, "overload", (255, 92, 130))
@@ -411,6 +418,7 @@ class VFX:
                         self.spawn_ring_fx("seal_active", fx_pos)
                     elif "TIGHTEN" in up or "CURSE:" in up:
                         self.spawn_ring_fx("tether_warn", fx_pos)
+                        self.burst(fx_pos, (235, 92, 138), 12, shape="diamond", gravity=140.0)
             self._toast_from_event(ev)
         if len(self.floaters) > MAX_FLOATERS:
             self.floaters = self.floaters[-MAX_FLOATERS:]

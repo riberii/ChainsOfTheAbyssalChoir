@@ -153,17 +153,21 @@ class ProceduralAudioTests(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertTrue(sys_audio.enabled)
                 for key in ("ui_confirm", "impact", "angel_hurt", "angel_bind", "victory",
-                            "angel_halo", "angel_crystal", "angel_disruptor", "wing_shred"):
+                            "angel_halo", "angel_crystal", "angel_disruptor", "wing_shred",
+                            "restraint_surge", "defiance_ready"):
                     self.assertIn(key, sys_audio._sfx_bank)
                 sys_audio.precache_bgm()
                 self.assertTrue(all(lvl in sys_audio._bgm_cache for lvl in (1, 2, 3)))
                 sys_audio.play_sfx("angel_hurt", 0.5)
                 sys_audio.play_sfx("angel_halo", 0.5)
+                sys_audio.play_sfx("restraint_surge", 0.5)
                 sys_audio.play_bgm(1)
                 sys_audio.stop_bgm()
                 sys_audio.shutdown()
             else:
-                for key in ("hit", "angel_hurt", "angel_halo", "angel_crystal", "angel_disruptor", "wing_shred"):
+                for key in ("hit", "angel_hurt", "angel_halo", "angel_crystal", "angel_disruptor",
+                            "wing_shred", "restraint_surge", "defiance_ready", "chain_clank",
+                            "chain_tighten", "struggle_burst"):
                     self.assertGreater(len(audio_mod._pure_sfx_samples(key, 22050, 2, 7)), 100)
                 bgm_1 = audio_mod._pure_bgm_pcm(1, 22050, 2)
                 self.assertGreater(len(bgm_1), 1000)

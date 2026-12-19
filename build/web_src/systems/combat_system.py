@@ -2044,6 +2044,8 @@ class CombatSystem:
             if clarity > 0 and hero.lucidity < 100.0:
                 hero.lucidity = min(100.0, hero.lucidity + clarity)
                 self.log(f"Lucid Penance: the passed trial steadies {hero.name} (+{clarity:g} LUC).", Pal.CYAN)
+            if hero.restraints and self._entry and self._entry.ability and self._entry.ability.key != "break":
+                hero.gain_defiance(self, 18 if qte.quality == "flawless" else 12)
         self.trial_result = {"id": self.trial_id, "title": qte.title, "tier": qte.tier, "tier_name": qte.tier_name,
                              "success": bool(qte.success), "quality": qte.quality, "slips": int(qte.slips), "reason": reason}
 

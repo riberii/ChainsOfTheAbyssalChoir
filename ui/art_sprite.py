@@ -633,6 +633,63 @@ def _paint_angel_back_devices(assets: Any, layer: Any, ox: float, feet_y: float,
     _blit_fit(layer, core_im, ox + W * 0.29, top + H * 0.56 + math.sin(t * 2.8) * 3.0, W * 0.19, H * 0.19)
 
 
+def _draw_restraint_tethers(layer: Any, ox: float, top: float, feet_y: float, W: float, H: float,
+                            anc: dict[str, Any], live_kinds: set[str], dev_ctx: dict[str, Any],
+                            live_restraints: Sequence[Any], t: float) -> None:
+    """Draw luminous arcane tether links & stress sparks connecting active Angel restraints."""
+    if not pygame.get_init() or not live_kinds:
+        return
+    defiance = int(dev_ctx.get("defiance", 0) or 0)
+    tightness = int(dev_ctx.get("tightness", 0) or 0)
+    unbreakable = defiance >= 100
+    pulse = 0.55 + 0.45 * math.sin(t * (5.2 if unbreakable else 3.0))
+    link_col = ((255, 224, 130) if unbreakable else
+                (148, 228, 255) if defiance >= 60 else
+                (235, 92, 138) if tightness >= 2 else (178, 122, 245))
+    try:
+        # Ether tether arcs from wrists down to floor containment seal
+        if "sacred_rune_bindings" in live_kinds:
+            wxl, wyl = _pt(ox, top, W, H, anc["wrist_l"])
+            wxr, wyr = _pt(ox, top, W, H, anc["wrist_r"])
+            for wx, wy, fx in ((wxl, wyl, ox - W * 0.24), (wxr, wyr, ox + W * 0.24)):
+                midx = (wx + fx) * 0.5 + math.sin(t * 2.4 + wx) * 4.0
+                midy = (wy + feet_y - 4) * 0.5 + 10.0
+                pts = [(int(wx), int(wy)), (int(midx), int(midy)), (int(fx), int(feet_y - 4))]
+                pygame.draw.lines(layer, (*link_col, int(110 + 75 * pulse)), False, pts, 2)
+                pygame.draw.circle(layer, (*link_col, int(180 * pulse)), (int(midx), int(midy)), 3)
+        # Collar resonance thread down to chest/waist core anchor
+        if "obedience_collar" in live_kinds:
+            nx, ny = _pt(ox, top, W, H, anc.get("neck", (0.505, 0.150)))
+            wx, wy = _pt(ox, top, W, H, anc.get("waist", (0.55, 0.34)))
+            pygame.draw.line(layer, (*link_col, int(125 + 65 * pulse)), (int(nx), int(ny)), (int(wx), int(wy)), 1)
+        # Fracturing sparkles on any strained / damaged restraint
+        for r in live_restraints:
+            ratio = float(getattr(r, "ratio", 1.0))
+            shake = float(getattr(r, "shake", 0.0))
+            if ratio < 0.72 or shake > 0.05 or unbreakable:
+                kv = getattr(r.kind, "value", str(r.kind))
+                pt_pos = None
+                if kv == "sacred_rune_bindings":
+                    pt_pos = _pt(ox, top, W, H, anc["wrist_l"])
+                elif kv == "obedience_collar":
+                    pt_pos = _pt(ox, top, W, H, anc.get("neck", (0.505, 0.150)))
+                elif kv == "iron_gag":
+                    pt_pos = _pt(ox, top, W, H, anc["mouth"])
+                elif kv == "blindfold":
+                    pt_pos = _pt(ox, top, W, H, anc["eyes"][0])
+                elif kv == "spiked_sabatons":
+                    pt_pos = _pt(ox, top, W, H, anc["feet"][0])
+                if pt_pos is not None:
+                    sx = pt_pos[0] + math.sin(t * 7.5 + len(kv)) * 8.0
+                    sy = pt_pos[1] - 4.0 + math.cos(t * 6.0) * 5.0
+                    d = 5 if (unbreakable or shake > 0.05) else 4
+                    pts = [(int(sx), int(sy - d)), (int(sx + d * 0.7), int(sy)),
+                           (int(sx), int(sy + d)), (int(sx - d * 0.7), int(sy))]
+                    pygame.draw.polygon(layer, (255, 240, 175, 220) if unbreakable else (*link_col, 210), pts)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[Any], t: float,
                      phase: float = 0.0, blood: int = 0, heat: int = 0,
                      device_state: Optional[dict[str, Any]] = None,
@@ -790,6 +847,8 @@ def paint_art_sprite(assets: Any, kind: Any, scale: float, restraints: Sequence[
             _blit_fit(layer, seal, tx, ty, W * 0.30, H * 0.14, shake, t)
         elif kv == "spotlight_bind":
             _floor_seal(layer, ox, feet_y - 3, W * 0.56, ratio, t)
+    if key == "fallen_angel" and live:
+        _draw_restraint_tethers(layer, ox, top, feet_y, W, H, anc, live_kinds, dev_ctx, live, t)
     # hits: offsets from the feet point, in px (aligned to active pose anchors `anc`)
     hits: list[tuple[str, tuple[float, float, float, float]]] = []
     for kv, rects in hit_fractions(key, anc).items():

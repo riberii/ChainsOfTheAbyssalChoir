@@ -536,8 +536,43 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
             vfx.spawn_angel_burst((300.0, 420.0), theme)
         self.assertTrue(any(getattr(p, "shape", "square") in ("diamond", "feather") for p in vfx.particles))
 
-        for sfx_key in ("angel_halo", "angel_crystal", "angel_disruptor", "wing_shred"):
+        for sfx_key in ("angel_halo", "angel_crystal", "angel_disruptor", "wing_shred",
+                        "restraint_surge", "defiance_ready"):
             self.assertIn(sfx_key, AudioSystem.SFX_NAMES)
+
+    def test_restraint_defiance_writhe_and_shatter_surge_payoff(self) -> None:
+        from entities.base_entity import Status
+
+        st = GameState(seed=91)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.spawn_encounter()
+        c = CombatSystem(st)
+        angel = st.players[0]
+        foe = c.enemies_alive()[0]
+        angel.restraints = {Restraint.MANACLES, Restraint.IRON_GAG}
+        angel.tightness = 2
+        angel.stamina = 100
+        angel.mana = 20
+        angel.hp = angel.max_hp
+
+        # Writhe builds Defiance + loosens a link (+1 break_momentum) + restores STA/MP
+        angel.use("writhe", None, True, c)
+        self.assertGreater(angel.defiance, 0)
+        self.assertEqual(angel.break_momentum, 1)
+
+        # At 100 Defiance, passing Break guarantees shatter even if RNG would fail, and fires Holy Shatter Surge
+        angel.defiance = angel.DEFIANCE_MAX
+        c.rng.random = lambda: 0.99  # worst possible RNG roll
+        foe_hp_before = foe.hp
+        angel.stamina = 60
+        angel.mana = 15
+        c.trial_result = {"id": "t1", "title": "Test", "tier": 1, "tier_name": "Mild", "quality": "clean", "slips": 0, "reason": ""}
+        angel.use("break", None, True, c)
+        self.assertEqual(len(angel.restraints), 1, "100 Defiance must guarantee shatter on trial pass")
+        self.assertEqual(angel.defiance, 0)
+        self.assertLess(foe.hp, foe_hp_before, "Shatter Surge must deal Holy damage to foe")
+        self.assertGreater(angel.mana, 15, "Shatter Surge must restore MP")
+        self.assertTrue(angel.has(Status.EMPOWERED))
 
 
 if __name__ == "__main__":

@@ -902,12 +902,49 @@ def _synth_wing_shred(sr: int, rng):
     return _fade_edges(_normalize(np.stack((mono, mono * 0.92), axis=1), 0.80), sr, 0.008, 0.08)
 
 
+def _synth_restraint_surge(sr: int, rng):
+    """Radiant Holy choir-bell detonation + crystalline burst when Shatter Surge fires."""
+    dur = 0.56
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    base = rng.uniform(523.25, 587.33)
+    chord = (
+        0.36 * np.sin(TWO_PI * base * t)
+        + 0.28 * np.sin(TWO_PI * base * 1.25 * t)
+        + 0.26 * np.sin(TWO_PI * base * 1.5 * t)
+        + 0.20 * np.sin(TWO_PI * base * 2.0 * t)
+    ) * _adsr(n, sr, 0.008, 0.14, 0.45, 0.24)
+    sparkle = _breath_noise(rng, n, sr, 2400.0, 6800.0) * 0.22 * np.exp(-t / 0.14)
+    punch = np.sin(TWO_PI * (160.0 * np.exp(-t / 0.05) + 55.0) * t) * 0.42 * np.exp(-t / 0.10)
+    mono = chord + sparkle + punch
+    mono -= float(np.mean(mono))
+    return _fade_edges(_normalize(np.stack((mono * 0.94, mono), axis=1), 0.84), sr, 0.006, 0.08)
+
+
+def _synth_defiance_ready(sr: int, rng):
+    """Rising twin-chime resonance pulse announcing Defiance 100 (Unbreakable Will)."""
+    dur = 0.48
+    n = _num_samples(dur, sr)
+    t = _time_axis(n, sr)
+    mono = np.zeros(n, dtype=np.float64)
+    for idx, freq in enumerate((587.33, 880.0, 1174.66)):
+        onset = int(idx * 0.07 * sr)
+        if onset >= n:
+            continue
+        tt = _time_axis(n - onset, sr)
+        mono[onset:] += (np.sin(TWO_PI * freq * tt) + 0.35 * np.sin(TWO_PI * freq * 1.5 * tt)) * np.exp(-tt / 0.18)
+    mono -= float(np.mean(mono))
+    return _fade_edges(_normalize(np.stack((mono * 0.92, mono), axis=1), 0.80), sr, 0.006, 0.08)
+
+
 _SFX_SYNTHS: Dict[str, Callable] = {
     "slash": _synth_slash,
     "magic_bolt": _synth_magic_bolt,
     "chain_clank": _synth_chain_clank,
     "thorn_snap": _synth_thorn_snap,
     "struggle_burst": _synth_struggle_burst,
+    "restraint_surge": _synth_restraint_surge,
+    "defiance_ready": _synth_defiance_ready,
     "impact": _synth_impact,
     "critical": _synth_critical,
     "heal": _synth_heal,
@@ -1465,6 +1502,21 @@ def _pure_sfx_samples(name: str, sr: int, channels: int, seed: int) -> bytes:
     if name == "wing_shred":
         return _pure_chord_pcm(sr, channels, 0.36, (180 * j, 620 * j, 1550 * j), (75 * j, 260 * j, 820 * j),
                                amp=0.56, noise=0.45, decay=0.11, vib_hz=26.0, rng=r)
+    if name == "restraint_surge":
+        return _pure_chord_pcm(sr, channels, 0.48, (523 * j, 659 * j, 784 * j, 1046 * j),
+                               (659 * j, 830 * j, 988 * j, 1318 * j), amp=0.56, noise=0.14, decay=0.20, vib_hz=4.0, rng=r)
+    if name == "defiance_ready":
+        return _pure_chord_pcm(sr, channels, 0.42, (587 * j, 880 * j, 1175 * j),
+                               (784 * j, 1175 * j, 1568 * j), amp=0.52, noise=0.06, decay=0.18, vib_hz=5.0, rng=r)
+    if name == "chain_clank":
+        return _pure_chord_pcm(sr, channels, 0.28, (920 * j, 1480 * j, 2340 * j), (740 * j, 1180 * j, 1890 * j),
+                               amp=0.52, noise=0.24, decay=0.09, vib_hz=0.0, rng=r)
+    if name == "chain_tighten":
+        return _pure_chord_pcm(sr, channels, 0.30, (620 * j, 980 * j, 1640 * j), (860 * j, 1340 * j, 2120 * j),
+                               amp=0.50, noise=0.22, decay=0.10, vib_hz=12.0, rng=r)
+    if name == "struggle_burst":
+        return _pure_chord_pcm(sr, channels, 0.46, (160 * j, 960 * j, 2180 * j, 3420 * j),
+                               (70 * j, 1420 * j, 2860 * j, 4120 * j), amp=0.58, noise=0.26, decay=0.16, vib_hz=0.0, rng=r)
     specs = {
         "ui_move": (0.06, 620.0, 680.0, 0.32, 0.0, 0.025, 0.15),
         "ui_confirm": (0.14, 680.0, 920.0, 0.42, 0.0, 0.06, 0.35),

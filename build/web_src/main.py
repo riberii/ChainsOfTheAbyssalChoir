@@ -2653,7 +2653,15 @@ class GameApp:
             self._play_sfx("enemy_telegraph", 0.7)
         elif kind == "alert":
             up = str(getattr(event, "text", "") or "").upper()
-            if "WINGS SHREDDED" in up or "TEARING" in up:
+            if "UNBREAKABLE WILL" in up:
+                self._play_sfx("defiance_ready", 0.88)
+            elif "SHATTER SURGE" in up:
+                self._play_sfx("restraint_surge", 0.90)
+            elif "SHATTERED" in up:
+                self._play_sfx("angel_crystal", 0.85)
+            elif "THE CHAINS TIGHTEN" in up:
+                self._play_sfx("chain_tighten", 0.72)
+            elif "WINGS SHREDDED" in up or "TEARING" in up:
                 self._play_sfx("wing_shred", 0.85)
             elif "CRYSTALLINE" in up or "SHATTER" in up or "OVERLOAD" in up:
                 self._play_sfx("angel_crystal", 0.85)
@@ -2739,6 +2747,8 @@ class GameApp:
             ch.tail_stacks = int(getattr(dev_state, "tail_stacks", ch.tail_mass) or ch.tail_mass)
             ch.tail_form = str(getattr(dev_state, "tail_form", "NORMAL") or "NORMAL")
             ch.feather_stage = int(getattr(v51_state, "feather_stage", 0) or 0)
+            ch.tightness = int(getattr(player, "tightness", 0) or 0)
+            ch.defiance = int(getattr(player, "defiance", 0) or 0)
             ch.v51_view = v51_state.view(ch.tail_mass) if v51_state is not None and callable(getattr(v51_state, "view", None)) else None
 
             visible: list[tuple[RestraintKind, Any, bool]] = []
@@ -2766,6 +2776,15 @@ class GameApp:
                     visual.display_name = actual_obj.label
                     visual.display_lore = actual_obj.desc
                     visual.party_bound = is_party_bind
+                    if isinstance(player, FallenAngel) and not is_party_bind:
+                        def_val = int(getattr(player, "defiance", 0) or 0)
+                        brk_pct = 100 if def_val >= player.DEFIANCE_MAX else int(round(player.break_chance() * 100))
+                        # Mirror live link fatigue onto resistance bar & tooltip note
+                        fatigue = min(85.0, player.break_momentum * 18.0 + def_val * 0.45)
+                        visual.resistance = max(12.0, 100.0 - fatigue)
+                        visual.break_note = f"Break {brk_pct}%  ·  Defiance {def_val}/100"
+                    else:
+                        visual.break_note = ""
                 self._visual_restraint_map[(ch.uid, kind)] = actual_obj
 
     def _on_struggle_target(self, target: Any) -> None:
@@ -4065,6 +4084,13 @@ class GameApp:
                 menu.idx = i
                 syn = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_RETURN, "unicode": "\r", "mod": 0})
                 self.handle_event(syn)
+                return True
+        if self.screen is Screen.COMBAT and self.combat is not None and _pname(getattr(self.combat, "phase", "")) == "MENU":
+            hov = getattr(self.renderer, "hovered", None)
+            hrects = getattr(self.renderer, "_hover_rects", ()) or ()
+            if hov is not None and not getattr(hov.restraint, "party_bound", False) and any(r.collidepoint(px, py) for r in hrects):
+                self._on_struggle_target(hov)
+                self._play_sfx("chain_clank", 0.55)
                 return True
         if self.screen is Screen.COMBAT and self.combat is not None and _pname(getattr(self.combat, "phase", "")) == "TARGET":
             if py < 530 and px > 450:

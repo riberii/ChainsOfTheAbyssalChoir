@@ -402,6 +402,7 @@ class Restraint:
     display_name: Optional[str] = None
     display_lore: Optional[str] = None
     party_bound: bool = False
+    break_note: str = ""
 
     @property
     def ratio(self) -> float:
@@ -467,6 +468,8 @@ class Character:
     tail_stacks: int = 1          # Fallen Angel Halo-Tails stack escalation (1..999)
     tail_form: str = "NORMAL"     # NORMAL -> SPIKED -> CRYSTALLINE
     feather_stage: int = 0        # V5.1 Feather stage (0..5)
+    tightness: int = 0            # Fallen Angel restraint tightening (0..3)
+    defiance: int = 0             # Fallen Angel Defiance meter (0..100)
     v51_view: Optional[dict] = None
     pet_key: str = ""             # Equipped companion key from Wardrobe/state.pet
 
@@ -2675,6 +2678,8 @@ class Renderer:
             int(ch.feather_stage),
             bool(ch.awakened),
             str(ch.skin_key),
+            int(getattr(ch, "tightness", 0)),
+            int(getattr(ch, "defiance", 0)) // 20,
             v51_key,
         )
         shaking = any(r.shake > 0.02 for r in live)
@@ -2697,6 +2702,8 @@ class Renderer:
             "tail_form": str(ch.tail_form),
             "feather_stage": int(ch.feather_stage),
             "awakened": bool(ch.awakened),
+            "tightness": int(getattr(ch, "tightness", 0)),
+            "defiance": int(getattr(ch, "defiance", 0)),
             "v51": ch.v51_view,
         }
         art = art_sprite.paint_art_sprite(
@@ -2818,15 +2825,25 @@ class Renderer:
         if self.hovered is None:
             return
         accent = self.hovered.restraint.info.accent
-        pulse = 0.5 + 0.5 * math.sin(self.time * 6.0)
-        col = with_alpha(mix(accent, WHITE, 0.25 + 0.3 * pulse), 150 + 80 * pulse)
+        pulse = 0.5 + 0.5 * math.sin(self.time * 6.5)
+        col = with_alpha(mix(accent, WHITE, 0.30 + 0.35 * pulse), 165 + 80 * pulse)
+        spark_col = with_alpha(mix(accent, WHITE, 0.65), 210 + int(45 * pulse))
         for rect in self._hover_rects:
             box = rect.inflate(4, 4)
             tmp = pygame.Surface(box.size, pygame.SRCALPHA)
+            rw, rh = box.size
             if box.width > box.height * 3:
                 pygame.draw.ellipse(tmp, col, tmp.get_rect(), 2)
             else:
-                pygame.draw.rect(tmp, col, tmp.get_rect(), 2, border_radius=7)
+                pygame.draw.rect(tmp, (*col[:3], int(col[3] * 0.55)), tmp.get_rect(), 1, border_radius=7)
+                # Crisp glowing corner reticles
+                cl = max(6, min(14, rw // 4, rh // 4))
+                for (cx, cy), (dx, dy) in (
+                    ((1, 1), (1, 1)), ((rw - 2, 1), (-1, 1)),
+                    ((1, rh - 2), (1, -1)), ((rw - 2, rh - 2), (-1, -1)),
+                ):
+                    pygame.draw.line(tmp, spark_col, (cx, cy), (cx + dx * cl, cy), 2)
+                    pygame.draw.line(tmp, spark_col, (cx, cy), (cx, cy + dy * cl), 2)
             surface.blit(tmp, box.topleft)
 
     # ---- tooltip --------------------------------------------------------------------------------
@@ -2864,14 +2881,16 @@ class Renderer:
         label, scol = r.status
         accent = info.accent
         pulse = 0.5 + 0.5 * math.sin(self.time * 5.0)
+        break_note = str(getattr(r, "break_note", "") or "")
 
         title = f_title.render(info.name, True, mix(accent, WHITE, 0.4))
         lore_lines = self._wrap(f_body, info.lore, inner)
         lore_h = len(lore_lines) * f_body.get_linesize()
         row_h = f_small.get_height()
         bar_h = 12
+        note_h = (f_small.get_height() + 4) if break_note else 0
         foot_h = f_key.get_height() + 8
-        height = (pad + title.get_height() + 6 + 8 + row_h + 5 + bar_h + 10 + lore_h + 8 + 8 + foot_h + pad - 4)
+        height = (pad + title.get_height() + 6 + 8 + row_h + 5 + bar_h + 10 + lore_h + 8 + note_h + 8 + foot_h + pad - 4)
 
         box = pygame.Surface((width, height), pygame.SRCALPHA)
         rect = box.get_rect()
@@ -2912,6 +2931,12 @@ class Renderer:
         for ln in lore_lines:
             box.blit(f_body.render(ln, True, (206, 196, 226)), (pad, y))
             y += f_body.get_linesize()
+        if break_note:
+            y += 4
+            bn_col = (255, 224, 130) if "100%" in break_note else (148, 228, 255)
+            bn = f_small.render(break_note, True, bn_col)
+            box.blit(bn, ((width - bn.get_width()) // 2, y))
+            y += f_small.get_height()
         y += 8
         pygame.draw.line(box, (*accent, 110), (pad, y), (width - pad, y))
         y += 8
@@ -2919,7 +2944,7 @@ class Renderer:
             note = f_key.render("Party-Bound", True, (150, 212, 240))
             box.blit(note, ((width - note.get_width()) // 2, y))
         else:
-            p1 = f_key.render("Press ", True, (176, 166, 204))
+            p1 = f_key.render("Click or ", True, (176, 166, 204))
             p2 = f_key.render("[E]", True, WHITE)
             p3 = f_key.render(" to Struggle", True, (236, 132, 146))
             x = (width - (p1.get_width() + p2.get_width() + p3.get_width())) // 2
