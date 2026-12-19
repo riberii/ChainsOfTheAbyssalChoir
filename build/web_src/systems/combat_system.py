@@ -39,6 +39,7 @@ from systems import devices as dev
 from systems.hand_view import PILES, HandView, build_hand_view
 from systems.resonance_effects import ResonanceDriver
 from systems.restraint_trials import RuneSequenceTrial, TrialLibrary, TrialMixin, trial_tier
+from systems.angel_inquisition import InquisitionTrial, pick_inquisition_question
 
 if TYPE_CHECKING:
     from core.game_state import GameState
@@ -187,6 +188,10 @@ class CombatSystem:
         self._remote_ctrl_uses: int = 0
         self._recent_break_round: int = 0
         self._last_remote_ctrl: str = ""
+        self._inquisition_cooldown: int = 0
+        self._recent_inquisitions: list[str] = []
+        self._inquisition_free: bool = False
+        self._inquisition_explain: str = ""
         self.rewards: tuple[int, int] = (0, 0)   # (gold, xp) reported on victory
         self._entry: Optional[MenuEntry] = None
         self._target: Optional[BaseEntity] = None
@@ -691,6 +696,8 @@ class CombatSystem:
         if self._check_outcome():
             return
         self.round_no += 1
+        if self._inquisition_cooldown > 0:
+            self._inquisition_cooldown -= 1
         if self.round_no > ctl.HOLD_ROUNDS:
             self._end_choir_hold()
         self._guarded("Resonance", self.resonance.begin_round, self.round_no)
@@ -766,6 +773,11 @@ class CombatSystem:
             self.alert(f"{hero.name}: CRITICAL HEALTH", Pal.RED)
         if isinstance(hero, FallenAngel) and hero.bloodlust_turns > 0:
             self._bloodlust_turn(hero)
+        elif (isinstance(hero, FallenAngel) and getattr(hero, "_pending_inquisition", False)
+              and hero.restraints and self._inquisition_cooldown <= 0 and not hero.held):
+            hero._pending_inquisition = False
+            self._inquisition_cooldown = 2
+            self.start_curse_inquisition(hero, free_action=True)
         else:
             self._open_menu()
 
@@ -935,6 +947,10 @@ class CombatSystem:
             count = 3 if self._phase_of(foe) >= 3 else 2
             if not self._bind_angels(foe, count):
                 self.log(f"{foe.name}'s curse finds no vessel.", Pal.DIM)
+            else:
+                for p in self.players_alive():
+                    if isinstance(p, FallenAngel):
+                        p._pending_inquisition = True  # type: ignore[attr-defined]
         else:
             self.log(f"{foe.name} hesitates.", Pal.DIM)
         # Angel-only tactical Remote Control Conduit: enemies strategically choose restraints, punishments, and device activations
@@ -1216,6 +1232,11 @@ class CombatSystem:
                     "Throttle Core", "Free", True,
                     f"Toggle 1/2 Core gain ({'ON' if hero.dev.throttled else 'OFF'}). -3 STA/turn.",
                     kind="throttle",
+                )),
+                ("gear:inquisition", MenuEntry(
+                    "Choir Trial", "0 STA", True,
+                    "Answer an Abyssal Paradox/Ethics quiz: Shatter 1 chain +12 LUC +25 Defiance on pass; -14 LUC on fail.",
+                    kind="inquisition",
                 )),
                 ("gear:standdown", MenuEntry(
                     "Stand Down", "End Turn", True,
@@ -1834,9 +1855,31 @@ class CombatSystem:
     def _ability_ready(hero: Player, ability: Ability) -> bool:
         return any(a.key == ability.key and a.enabled for a in hero.abilities())
 
+    def start_curse_inquisition(self, angel: FallenAngel, *, free_action: bool = True, limit: float = 34.0) -> bool:
+        """Launch a psychological-horror philosophical/moral paradox quiz from the Choir's curse."""
+        if not isinstance(angel, FallenAngel) or not angel.alive:
+            return False
+        q = pick_inquisition_question(self.rng, int(getattr(self.state, "stage", 1) or 1), self._recent_inquisitions)
+        quiz = InquisitionTrial(q, limit=limit, free_action=free_action, rng=self.rng)
+        self._inquisition_free = free_action
+        self._inquisition_explain = q.explanation
+        self._entry = MenuEntry("Curse Inquisition", "0 STA", True, q.prompt, kind="inquisition")
+        self._target = angel
+        self.qte = quiz
+        self.trial_id = None
+        self.trial_result = None
+        self.phase = Phase.QTE
+        self._phase_clock = 0.0
+        self.alert(f"CHOIR LESSON: {q.title.upper()}", Pal.PURPLE)
+        self.log(f"[INQUISITION] {q.category}: {q.title}", Pal.PURPLE)
+        return True
+
     def _activate(self, entry: MenuEntry) -> None:
         hero = self.active
         if self.phase is not Phase.MENU or not entry.enabled or not isinstance(hero, Player) or not hero.alive:
+            return
+        if entry.kind == "inquisition" and isinstance(hero, FallenAngel):
+            self.start_curse_inquisition(hero, free_action=False)
             return
         if entry.kind == "card" and entry.card is not None:
             self._activate_card(entry)
@@ -2080,6 +2123,39 @@ class CombatSystem:
             a_target = entry.ability.target
             hit = foes_before if a_target is Target.ALL_ENEMIES else ([target] if a_target is Target.ENEMY and target is not None else [])
             self._guarded("Resonance", self.resonance.finish_action, hero, self.resonance.ability_tags_for(hero, entry.ability.key), hit)
+        if entry.kind == "inquisition" and isinstance(hero, FallenAngel):
+            explain = str(getattr(self, "_inquisition_explain", "") or "")
+            free_turn = bool(getattr(self, "_inquisition_free", False))
+            self._inquisition_free = False
+            self._inquisition_explain = ""
+            if ok:
+                shattered = hero.break_one()
+                hero.lucidity = min(100.0, hero.lucidity + 12.0)
+                hero.stamina = min(hero.max_stamina, hero.stamina + 12)
+                if shattered is not None:
+                    hero.tightness = max(0, hero.tightness - 1)
+                    hero.gain_defiance(self, 25)
+                    self.alert(f"SHATTER SURGE: {shattered.label} REFUTED!", Pal.GOLD)
+                    self.log(f"Truth shatters {shattered.label}! +12 LUC, +12 STA, +25 Defiance. ({explain})", Pal.CYAN)
+                else:
+                    hero.dev.charge = max(0, hero.dev.charge - 14)
+                    self.alert("INQUISITION REFUTED! (+12 LUC)", Pal.CYAN)
+                    self.log(f"Choir sophistry refuted: +12 LUC, -14% Core. ({explain})", Pal.CYAN)
+            else:
+                hero.lucidity = max(0.0, hero.lucidity - 14.0)
+                hero.core_add(self, 12)
+                if hero.restraints and hero.tightness < hero.MAX_TIGHTNESS:
+                    hero.tightness += 1
+                self.alert("DOCTRINE SCARS YOUR MIND! (-14 LUC)", Pal.RED)
+                self.log(f"Choir judgment bites: -14 LUC, +12% Core. ({explain})", Pal.RED)
+            self._entry = self._target = None
+            self.trial_result = None
+            self._settle()
+            if free_turn:
+                self._open_menu()
+            else:
+                self.phase, self.timer = Phase.RESOLVE, RESOLVE_DELAY
+            return
         elif entry.kind == "device_qte" and isinstance(hero, FallenAngel):
             lucidity_before = float(hero.lucidity)
             hero.spend_stamina(4)

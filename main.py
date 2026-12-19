@@ -790,6 +790,7 @@ class Painter:
         self.bound_hits: list[tuple[dict[str, Any], Any]] = []
         self.skill_card_hits: list[tuple[int, Any]] = []
         self.menu_hits: list[tuple[int, Any, Any]] = []
+        self.quiz_hits: list[tuple[int, pygame.Rect]] = []
         self._hover_point: Optional[tuple[float, float]] = None
 
     @property
@@ -1396,6 +1397,8 @@ class Painter:
                 cat, cat_col, bkey = "ATK", BLOOD, "back_red"
             elif kind in ("device_qte", "ventcore", "throttle", "standdown") or ab_key in ("pull", "break"):
                 cat, cat_col, bkey = "GEAR", GOLD, "back_gold"
+            elif kind == "inquisition":
+                cat, cat_col, bkey = "QUIZ", RUNE_PURPLE, "back_purple"
             elif payload == "DEF" or ab_key in ("guard", "provoke", "pierce"):
                 cat, cat_col, bkey = "DEF", CYAN, "back_blue"
             else:
@@ -1638,7 +1641,11 @@ class Painter:
                   (r.centerx, r.bottom - 26), MUTED, "midbottom", shadow=False)
 
     def qte(self, surf: pygame.Surface, combat: Any) -> None:
+        self.quiz_hits.clear()
         src = getattr(combat, "qte", None) or combat
+        if getattr(src, "question", None) is not None and getattr(src, "choices", None) is not None:
+            self.inquisition_panel(surf, src)
+            return
         if callable(getattr(src, "render_data", None)):
             self.trial_panel(surf, src.render_data())
             return
@@ -1705,6 +1712,90 @@ class Painter:
             draw_bar(surf, pygame.Rect(r.x + 20, r.bottom - 18, r.width - 40, 8), ratio, GOLD)
             draw_text(surf, self.f["tiny"], f"TIME LEFT: {max(0.0, float(getattr(src, 'limit', 0.0)) - float(getattr(src, 'elapsed', 0.0))):.1f}s",
                       (r.centerx, r.bottom - 32), MUTED, "midbottom", shadow=False)
+
+    def inquisition_panel(self, surf: pygame.Surface, quiz: Any) -> None:
+        """Render the Fallen Angel's Sociological Paradox / Ethical Horror Tribunal quiz."""
+        self.quiz_hits.clear()
+        q = getattr(quiz, "question", None)
+        choices = tuple(getattr(quiz, "choices", ()) or ())
+        if q is None or not choices:
+            return
+        surf.blit(self.dim, (0, 0))
+        cat = str(getattr(q, "category", "CHOIR INQUISITION")).upper()
+        diff = int(getattr(q, "difficulty", 1) or 1)
+        if "PARADOX" in cat:
+            cat_col = CYAN
+        elif "DILEMMA" in cat:
+            cat_col = GOLD
+        else:
+            cat_col = mix(RUNE_PURPLE, BLOOD, 0.35)
+        r = pygame.Rect(W // 2 - 420, 44, 840, 566)
+        pulse = 0.5 + 0.5 * math.sin(self.t * 6.0)
+        pygame.draw.rect(surf, (8, 5, 16), r, border_radius=10)
+        panel(surf, r, accent=mix(cat_col, (255, 255, 255), 0.18 * pulse), alpha=252)
+
+        # Header: category tag + difficulty tier + title + stakes
+        tag_r = pygame.Rect(r.x + 20, r.y + 14, 232, 24)
+        pygame.draw.rect(surf, (24, 16, 40), tag_r, border_radius=5)
+        pygame.draw.rect(surf, cat_col, tag_r, 1, border_radius=5)
+        draw_text(surf, self.f["tiny"], cat, tag_r.center, cat_col, "center", shadow=False)
+        tier_lbl = f"CHOIR LESSON  TIER {'I' * max(1, min(3, diff))}"
+        draw_text(surf, self.f["tiny"], tier_lbl, (r.right - 20, r.y + 20), MUTED, "topright", shadow=False)
+
+        title = f"INQUISITION: {str(getattr(q, 'title', 'TRIAL')).upper()}"
+        draw_text(surf, self.f["big"], fit_text(self.f["big"], title, r.width - 40),
+                  (r.x + 20, r.y + 44), GOLD, "topleft")
+        draw_text(surf, self.f["tiny"],
+                  "Pass: Shatter 1 restraint, +12 LUC, +12 STA, +25 Defiance   |   Fail: -14 LUC, +12% Core, +1 Tightness",
+                  (r.x + 20, r.y + 78), MUTED, "topleft", shadow=False)
+
+        # Prompt box
+        p_rect = pygame.Rect(r.x + 20, r.y + 100, r.width - 40, 108)
+        pygame.draw.rect(surf, (15, 10, 28), p_rect, border_radius=8)
+        pygame.draw.rect(surf, (78, 58, 114), p_rect, 1, border_radius=8)
+        prompt_lines = wrap_text(self.f["small"], str(getattr(q, "prompt", "")), p_rect.width - 28, max_lines=4)
+        py = p_rect.y + max(10, (p_rect.height - len(prompt_lines) * 23) // 2)
+        for line in prompt_lines:
+            draw_text(surf, self.f["small"], line, (p_rect.x + 14, py), BONE, "topleft", shadow=False)
+            py += 23
+
+        # Choice cards [1]..[4]
+        cursor = int(getattr(quiz, "cursor", 0) or 0)
+        hover = self._hover_point
+        oy = p_rect.bottom + 14
+        oh = 70
+        gap = 8
+        for idx, ch in enumerate(choices[:4]):
+            cr = pygame.Rect(r.x + 20, oy + idx * (oh + gap), r.width - 40, oh)
+            self.quiz_hits.append((idx, cr))
+            is_hov = hover is not None and cr.collidepoint(int(hover[0]), int(hover[1]))
+            sel = (idx == cursor) or is_hov
+            bg_col = (34, 24, 56) if sel else (18, 12, 32)
+            bd_col = GOLD if idx == cursor else (CYAN if is_hov else (74, 56, 108))
+            pygame.draw.rect(surf, bg_col, cr, border_radius=7)
+            pygame.draw.rect(surf, bd_col, cr, 2 if sel else 1, border_radius=7)
+
+            badge = pygame.Rect(cr.x + 12, cr.centery - 15, 32, 30)
+            pygame.draw.rect(surf, (48, 34, 78) if sel else (26, 18, 44), badge, border_radius=5)
+            pygame.draw.rect(surf, bd_col, badge, 1, border_radius=5)
+            draw_text(surf, self.f["small"], str(idx + 1), badge.center, GOLD if sel else BONE, "center", shadow=False)
+
+            clines = wrap_text(self.f["small"], ch, cr.width - 74, max_lines=2)
+            cy = cr.y + max(10, (cr.height - len(clines) * 22) // 2)
+            for line in clines:
+                draw_text(surf, self.f["small"], line, (cr.x + 56, cy), BONE if sel else (216, 208, 232), "topleft", shadow=False)
+                cy += 22
+
+        # Bottom countdown + footer controls
+        limit = float(getattr(quiz, "limit", 34.0) or 34.0)
+        elapsed = float(getattr(quiz, "elapsed", 0.0) or 0.0)
+        left = max(0.0, limit - elapsed)
+        ratio = max(0.0, min(1.0, left / max(1e-6, limit)))
+        draw_bar(surf, pygame.Rect(r.x + 20, r.bottom - 42, r.width - 40, 10),
+                 ratio, GOLD if ratio > 0.25 else BLOOD)
+        draw_text(surf, self.f["tiny"],
+                  f"[1-4] Answer Now   |   [UP/DOWN + ENTER] Select   |   [CLICK/TAP] Choose      TIME LEFT: {left:.1f}s",
+                  (r.centerx, r.bottom - 14), MUTED, "midbottom", shadow=False)
 
     # ---- R2 card draft ---------------------------------------------------------------------------
     def card_face(self, surf: pygame.Surface, rect: pygame.Rect, ref: str, selected: bool = False, relics: Sequence[str] = ()) -> None:
@@ -4085,6 +4176,14 @@ class GameApp:
                 syn = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_RETURN, "unicode": "\r", "mod": 0})
                 self.handle_event(syn)
                 return True
+        if self.screen is Screen.COMBAT and self.combat is not None and _pname(getattr(self.combat, "phase", "")) == "QTE":
+            qte = getattr(self.combat, "qte", None)
+            if qte is not None and callable(getattr(qte, "choose", None)):
+                for idx, rect in self.painter.quiz_hits:
+                    if rect.collidepoint(px, py):
+                        qte.choose(idx)
+                        self._play_sfx("ui_confirm", 0.5)
+                        return True
         if self.screen is Screen.COMBAT and self.combat is not None and _pname(getattr(self.combat, "phase", "")) == "MENU":
             hov = getattr(self.renderer, "hovered", None)
             hrects = getattr(self.renderer, "_hover_rects", ()) or ()

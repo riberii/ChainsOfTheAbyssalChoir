@@ -575,5 +575,90 @@ class DevicesCommandAndSkillGambleTests(unittest.TestCase):
         self.assertTrue(angel.has(Status.EMPOWERED))
 
 
+class AngelInquisitionTests(unittest.TestCase):
+    def test_question_bank_variety_and_shuffling(self) -> None:
+        from systems.angel_inquisition import QUESTION_BANK, InquisitionTrial
+
+        self.assertGreaterEqual(len(QUESTION_BANK), 24)
+        cats = {q.category for q in QUESTION_BANK}
+        self.assertEqual(cats, {"SOCIOLOGICAL PARADOX", "MORAL DILEMMA", "PSYCHOLOGICAL LESSON"})
+        keys = [q.key for q in QUESTION_BANK]
+        self.assertEqual(len(keys), len(set(keys)), "Duplicate question keys found")
+        for q in QUESTION_BANK:
+            self.assertEqual(len(q.choices), 4)
+            self.assertTrue(0 <= q.correct_idx < 4)
+            self.assertGreater(len(q.prompt), 40)
+
+        # Across seeds, shuffled correct_idx must vary (not stuck at 0)
+        q0 = QUESTION_BANK[0]
+        positions = {InquisitionTrial(q0, rng=random.Random(s)).correct_idx for s in range(1, 30)}
+        self.assertGreater(len(positions), 1)
+
+        # Keyboard cursor + enter selects the highlighted choice
+        tr = InquisitionTrial(q0, limit=30.0, rng=random.Random(5))
+        target = tr.correct_idx
+        for _ in range(target):
+            tr.handle_key("down")
+        tr.handle_key("return")
+        self.assertTrue(tr.done)
+        self.assertTrue(tr.success)
+
+    def test_combat_inquisition_pass_fail_and_skill_card(self) -> None:
+        from systems.angel_inquisition import InquisitionTrial
+
+        st = GameState(seed=107)
+        st.new_run([PlayerConfig("Seraphiel", PlayerClass.ANGEL)], "Normal", endless=False)
+        st.spawn_encounter()
+        c = CombatSystem(st)
+        angel = st.players[0]
+
+        # Advance cleanly to Fallen Angel's first MENU turn
+        for _ in range(200):
+            if c.phase is Phase.MENU and c.active is angel:
+                break
+            if c.phase is Phase.QTE:
+                c.update(60.0)
+            else:
+                c.update(0.5)
+        self.assertIs(c.active, angel)
+        self.assertEqual(c.phase, Phase.MENU)
+
+        # Angel Skill pool exposes Choir Trial card
+        atk_pool, non_atk_pool = c._build_skill_pools(angel)
+        all_cards = [ge for _k, ge in (atk_pool + non_atk_pool)]
+        self.assertTrue(any(getattr(ge, "kind", "") == "inquisition" and ge.label == "Choir Trial" for ge in all_cards))
+
+        # Trigger automatic curse inquisition (free_action=True) -> PASS shatters 1 restraint & returns to MENU
+        angel.restraints = {Restraint.MANACLES, Restraint.IRON_GAG}
+        angel.lucidity = 70.0
+        angel.stamina = 40
+        angel.defiance = 10
+        started = c.start_curse_inquisition(angel, free_action=True, limit=30.0)
+        self.assertTrue(started)
+        self.assertEqual(c.phase, Phase.QTE)
+        self.assertIsInstance(c.qte, InquisitionTrial)
+        c.qte.choose(c.qte.correct_idx)
+        c.update(0.05)
+        self.assertEqual(c.phase, Phase.MENU)
+        self.assertEqual(len(angel.restraints), 1)
+        self.assertGreater(angel.lucidity, 70.0)
+        self.assertGreater(angel.stamina, 40)
+        self.assertGreater(angel.defiance, 10)
+
+        # Trigger Skill-card inquisition (free_action=False) -> FAIL damages LUC, spikes Core, raises Tightness
+        angel.dev.charge = 20
+        angel.tightness = 1
+        luc_before = angel.lucidity
+        started2 = c.start_curse_inquisition(angel, free_action=False, limit=30.0)
+        self.assertTrue(started2)
+        wrong = (c.qte.correct_idx + 1) % 4
+        c.qte.choose(wrong)
+        c.update(0.05)
+        self.assertEqual(c.phase, Phase.RESOLVE)
+        self.assertLess(angel.lucidity, luc_before)
+        self.assertEqual(angel.dev.charge, 32)
+        self.assertEqual(angel.tightness, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
